@@ -1,0 +1,133 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: shion-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      TZ: Asia/Jakarta
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.16.2
+    container_name: shion-mlflow
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_artifacts:/mlflow/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      sh -c "pip install --no-cache-dir psycopg2-binary &&
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/mlflow
+      --default-artifact-root /mlflow/artifacts"
+
+  llm-service:
+    image: ollama/ollama:latest
+    container_name: shion-llm-service
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    environment:
+      OLLAMA_KEEP_ALIVE: "24h"
+      TZ: Asia/Jakarta
+    volumes:
+      - ollama_data:/root/.ollama
+      - ./services/llm-service:/llm-config:ro
+
+  intent-service:
+    build:
+      context: ./services/intent-service
+    container_name: shion-intent-service
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      MODEL_NAME: intfloat/multilingual-e5-small
+      TZ: Asia/Jakarta
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8001/healthz')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  shion-api:
+    build:
+      context: ./services/shion-api
+    container_name: shion-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      INTENT_SERVICE_URL: http://intent-service:8001
+      OLLAMA_URL: http://llm-service:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b-instruct-q4_K_M}
+      WA_GATEWAY_URL: http://wa-gateway:3001
+      TZ: Asia/Jakarta
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  wa-gateway:
+    build:
+      context: ./services/wa-gateway
+    container_name: shion-wa-gateway
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: ${WA_GATEWAY_PORT:-3001}
+      SESSION_DIR: ${SESSION_DIR:-/app/auth_info_baileys}
+      SHION_API_URL: http://shion-api:8000
+      TZ: Asia/Jakarta
+    volumes:
+      - wa_auth:/app/auth_info_baileys
+    depends_on:
+      shion-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3001/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  chat-simulator:
+    build:
+      context: ./services/chat-simulator
+    container_name: shion-chat-simulator
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      SHION_API_URL: http://shion-api:8000
+    depends_on:
+      shion-api:
+        condition: service_healthy
+
+volumes:
+  pg_data:
+  mlflow_artifacts:
+  ollama_data:
+  wa_auth:

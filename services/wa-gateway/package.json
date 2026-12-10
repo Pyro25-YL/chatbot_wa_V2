@@ -1,0 +1,16 @@
+{
+  "name": "shion-wa-gateway",
+  "version": "2.0.0",
+  "description": "WhatsApp Gateway microservice for SHION Akademik v2 using Baileys and Express",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.16",
+    "axios": "^1.7.9",
+    "express": "^4.21.0",
+    "pino": "^9.5.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

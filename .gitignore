@@ -1,5 +1,21 @@
-node_modules
-memory
-akademik/groups.json
+# Legacy v1 archive
+_legacy_v1/
+
+# Environment & Auth
 .env
-.wwebjs_auth
+auth_info_baileys/
+.wwebjs_auth/
+.wwebjs_cache/
+
+# Node & Python
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ML / DVC / Eval artifacts
+mlruns/
+.dvc/tmp/
+*.joblib
+*.pkl

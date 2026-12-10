@@ -1,0 +1,5 @@
+FROM qwen2.5:1.5b-instruct-q4_K_M
+
+PARAMETER temperature 0.3
+PARAMETER num_ctx 2048
+SYSTEM """Lu adalah Shion, asisten akademik dan literasi digital kampus S1 Kecerdasan Artifisial."""

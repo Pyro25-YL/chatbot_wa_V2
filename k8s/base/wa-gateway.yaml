@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wa-gateway
+  namespace: shion-akademik
+spec:
+  # Wajib 1 replika untuk mencegah konflik sesi Baileys MultiFileAuthState
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: wa-gateway
+  template:
+    metadata:
+      labels:
+        app: wa-gateway
+    spec:
+      containers:
+        - name: wa-gateway
+          image: ghcr.io/pyro25-yl/shion-wa-gateway:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3001
+              name: http
+          env:
+            - name: PORT
+              value: "3001"
+            - name: SESSION_DIR
+              valueFrom:
+                configMapKeyRef:
+                  name: shion-config
+                  key: SESSION_DIR
+            - name: SHION_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: shion-config
+                  key: SHION_API_URL
+          volumeMounts:
+            - name: wa-auth
+              mountPath: /app/auth_info_baileys
+          resources:
+            requests:
+              cpu: "150m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 3001
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 3001
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: wa-auth
+          persistentVolumeClaim:
+            claimName: wa-gateway-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wa-gateway
+  namespace: shion-akademik
+spec:
+  type: ClusterIP
+  selector:
+    app: wa-gateway
+  ports:
+    - port: 3001
+      targetPort: 3001
+      name: http

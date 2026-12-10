@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shion-config
+  namespace: shion-akademik
+data:
+  TZ: "Asia/Jakarta"
+  POSTGRES_DB: "absensi_KA"
+  INTENT_SERVICE_URL: "http://intent-service:8001"
+  OLLAMA_URL: "http://llm-service:11434"
+  OLLAMA_MODEL: "qwen2.5:1.5b-instruct-q4_K_M"
+  OLLAMA_FALLBACK_MODEL: "qwen2.5:0.5b"
+  OLLAMA_NUM_THREAD: "4"
+  OLLAMA_TEMPERATURE: "0.3"
+  OLLAMA_MAX_TOKENS: "256"
+  WA_GATEWAY_URL: "http://wa-gateway:3001"
+  SHION_API_URL: "http://shion-api:8000"
+  MLFLOW_TRACKING_URI: "http://mlflow:5000"
+  SESSION_DIR: "/app/auth_info_baileys"

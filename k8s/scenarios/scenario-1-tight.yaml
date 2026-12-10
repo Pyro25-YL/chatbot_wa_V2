@@ -1,0 +1,20 @@
+# Skenario 1: Resource Ketat (Tanpa HPA) -> QoS Class: Burstable
+# Apply: kubectl -n shion-akademik patch deployment llm-service --patch-file k8s/scenarios/scenario-1-tight.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-service
+  namespace: shion-akademik
+spec:
+  replicas: 1
+  template:
+    spec:
+      containers:
+        - name: llm-service
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1.5Gi"
+            limits:
+              cpu: "1"
+              memory: "2Gi"

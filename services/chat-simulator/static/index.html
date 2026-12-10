@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHION Akademik v2 — Chat Simulator</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0b141a; color: #e9edef; display: flex; justify-content: center; height: 100vh; }
+    .container { width: 100%; max-width: 760px; display: flex; flex-direction: column; background: #111b21; border-left: 1px solid #222e35; border-right: 1px solid #222e35; }
+    .header { padding: 14px 18px; background: #202c33; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2a3942; }
+    .header h1 { margin: 0; font-size: 16px; color: #e9edef; }
+    .header small { color: #8696a0; display: block; font-size: 12px; }
+    .cal-btn { background: #00a884; color: #111b21; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .quick-bar { padding: 8px 12px; background: #182229; display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #222e35; }
+    .quick-btn { background: #2a3942; color: #d1d7db; border: none; padding: 6px 10px; border-radius: 14px; font-size: 12px; cursor: pointer; }
+    .quick-btn:hover { background: #374852; }
+    .chat-box { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .bubble { max-width: 78%; padding: 9px 12px; border-radius: 10px; line-height: 1.45; font-size: 14px; white-space: pre-wrap; }
+    .user { align-self: flex-end; background: #005c4b; color: #e9edef; border-bottom-right-radius: 2px; }
+    .bot { align-self: flex-start; background: #202c33; color: #e9edef; border-bottom-left-radius: 2px; }
+    .meta { margin-top: 6px; font-size: 11px; color: #8696a0; display: flex; gap: 10px; flex-wrap: wrap; border-top: 1px solid #2a3942; padding-top: 4px; }
+    .badge { background: #111b21; padding: 2px 6px; border-radius: 4px; color: #00a884; }
+    .input-bar { padding: 10px 14px; background: #202c33; display: flex; gap: 8px; }
+    .input-bar input { flex: 1; padding: 10px 14px; border-radius: 8px; border: none; background: #2a3942; color: #e9edef; outline: none; font-size: 14px; }
+    .input-bar button { padding: 10px 18px; border-radius: 8px; border: none; background: #00a884; color: #111b21; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>🤖 SHION Akademik v2 (Simulator)</h1>
+        <small>Menembak langsung endpoint <code>POST /webhook/message</code></small>
+      </div>
+      <a class="cal-btn" href="/api/calendar" target="_blank">📆 Unduh .ics</a>
+    </div>
+
+    <div class="quick-bar">
+      <button class="quick-btn" onclick="quickSend('min tambah tugas sistem operasi laporan modul 3 deadline besok jam 23.59')">➕ tambah_tugas</button>
+      <button class="quick-btn" onclick="quickSend('besok ada jadwal kuliah apa aja?')">📅 tanya_jadwal</button>
+      <button class="quick-btn" onclick="quickSend('bantu evaluasi pemakaian AI buat tugas makalah gw (ckai)')">🧠 minta_bantuan_belajar</button>
+      <button class="quick-btn" onclick="quickSend('halo shion lagi ngapain?')">💬 obrolan_lain</button>
+    </div>
+
+    <div class="chat-box" id="chatBox"></div>
+
+    <form class="input-bar" onsubmit="event.preventDefault(); sendMsg();">
+      <input id="msgInput" type="text" placeholder="Ketik pesan seperti di WhatsApp..." autocomplete="off" />
+      <button type="submit">Kirim</button>
+    </form>
+  </div>
+
+  <script>
+    const chatBox = document.getElementById('chatBox');
+    const msgInput = document.getElementById('msgInput');
+
+    function appendBubble(text, cls, meta = null) {
+      const div = document.createElement('div');
+      div.className = `bubble ${cls}`;
+      div.textContent = text;
+      if (meta) {
+        const m = document.createElement('div');
+        m.className = 'meta';
+        m.innerHTML = `<span class="badge">intent: ${meta.intent}</span>`
+          + (meta.confidence != null ? `<span>conf: ${meta.confidence}</span>` : '')
+          + (meta.ckai_score ? `<span class="badge">CKAI: ${meta.ckai_score}</span>` : '')
+          + `<span>⏱ ${meta.latency_ms} ms</span>`;
+        div.appendChild(m);
+      }
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function quickSend(txt) {
+      msgInput.value = txt;
+      sendMsg();
+    }
+
+    async function sendMsg() {
+      const text = msgInput.value.trim();
+      if (!text) return;
+      msgInput.value = '';
+      appendBubble(text, 'user');
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        const data = await res.json();
+        appendBubble(data.reply || data.detail || 'Error', 'bot', res.ok ? data : null);
+      } catch (e) {
+        appendBubble('Gagal menghubungi chat-simulator API.', 'bot');
+      }
+    }
+  </script>
+</body>
+</html>

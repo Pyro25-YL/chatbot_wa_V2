@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: intent-service
+  namespace: shion-akademik
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: intent-service
+  template:
+    metadata:
+      labels:
+        app: intent-service
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8001"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: intent-service
+          image: ghcr.io/pyro25-yl/shion-intent-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8001
+              name: http
+          env:
+            - name: MODEL_NAME
+              value: "intfloat/multilingual-e5-small"
+            - name: MLFLOW_TRACKING_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: shion-config
+                  key: MLFLOW_TRACKING_URI
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 8001
+            failureThreshold: 24
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8001
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8001
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: intent-service
+  namespace: shion-akademik
+spec:
+  type: ClusterIP
+  selector:
+    app: intent-service
+  ports:
+    - port: 8001
+      targetPort: 8001
+      name: http

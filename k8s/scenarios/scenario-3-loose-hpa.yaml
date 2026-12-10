@@ -1,0 +1,20 @@
+# Skenario 3: Resource Longgar + HPA -> QoS Class: Guaranteed (requests == limits)
+# Apply: kubectl -n shion-akademik patch deployment llm-service --patch-file k8s/scenarios/scenario-3-loose-hpa.yaml
+#        kubectl apply -f k8s/hpa/hpa.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-service
+  namespace: shion-akademik
+spec:
+  template:
+    spec:
+      containers:
+        - name: llm-service
+          resources:
+            requests:
+              cpu: "4"
+              memory: "4Gi"
+            limits:
+              cpu: "4"
+              memory: "4Gi"

@@ -46,6 +46,9 @@ services:
       - "11434:11434"
     environment:
       OLLAMA_KEEP_ALIVE: "24h"
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b-instruct-q4_K_M}
+      OLLAMA_FALLBACK_MODEL: ${OLLAMA_FALLBACK_MODEL:-qwen2.5:0.5b}
+      OLLAMA_NUM_THREAD: ${OLLAMA_NUM_THREAD:-4}
       TZ: Asia/Jakarta
     volumes:
       - ollama_data:/root/.ollama
@@ -60,7 +63,14 @@ services:
       - "8001:8001"
     environment:
       MODEL_NAME: intfloat/multilingual-e5-small
+      DATASET_PATH: /app/data/dataset_wa.jsonl
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      AUTO_TRAIN_IF_MISSING: "true"
       TZ: Asia/Jakarta
+    volumes:
+      - ./data:/app/data:ro
+      - intent_artifacts:/app/artifacts
+      - hf_cache:/app/hf_cache
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8001/healthz')\""]
       interval: 15s
@@ -79,6 +89,10 @@ services:
       INTENT_SERVICE_URL: http://intent-service:8001
       OLLAMA_URL: http://llm-service:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b-instruct-q4_K_M}
+      OLLAMA_FALLBACK_MODEL: ${OLLAMA_FALLBACK_MODEL:-qwen2.5:0.5b}
+      OLLAMA_NUM_THREAD: ${OLLAMA_NUM_THREAD:-4}
+      OLLAMA_TEMPERATURE: ${OLLAMA_TEMPERATURE:-0.3}
+      OLLAMA_MAX_TOKENS: ${OLLAMA_MAX_TOKENS:-256}
       WA_GATEWAY_URL: http://wa-gateway:3001
       TZ: Asia/Jakarta
     depends_on:
@@ -131,3 +145,5 @@ volumes:
   mlflow_artifacts:
   ollama_data:
   wa_auth:
+  intent_artifacts:
+  hf_cache:

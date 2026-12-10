@@ -1,0 +1,176 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+  namespace: shion-akademik
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus.shion-akademik.svc.cluster.local:9090
+        isDefault: true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-provider
+  namespace: shion-akademik
+data:
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: default
+        orgId: 1
+        folder: SHION
+        type: file
+        disableDeletion: false
+        editable: true
+        options:
+          path: /var/lib/grafana/dashboards
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-shion-dashboard
+  namespace: shion-akademik
+data:
+  shion-dashboard.json: |
+    {
+      "title": "SHION Akademik v2 — AI & OS Observability",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "10s",
+      "panels": [
+        {
+          "id": 1,
+          "title": "Request Rate (RPS)",
+          "type": "timeseries",
+          "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+          "targets": [
+            { "expr": "sum(rate(shion_requests_total[1m])) by (intent)", "legendFormat": "shion-api {{intent}}" },
+            { "expr": "sum(rate(intent_requests_total[1m]))", "legendFormat": "intent-service" }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Latency Histogram (p50 / p95 / p99)",
+          "type": "timeseries",
+          "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+          "targets": [
+            { "expr": "histogram_quantile(0.50, sum(rate(shion_request_duration_seconds_bucket[1m])) by (le))", "legendFormat": "p50" },
+            { "expr": "histogram_quantile(0.95, sum(rate(shion_request_duration_seconds_bucket[1m])) by (le))", "legendFormat": "p95" },
+            { "expr": "histogram_quantile(0.99, sum(rate(shion_request_duration_seconds_bucket[1m])) by (le))", "legendFormat": "p99" }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Error Rate & LLM JSON Valid Ratio",
+          "type": "timeseries",
+          "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+          "targets": [
+            { "expr": "sum(rate(shion_errors_total[1m]))", "legendFormat": "errors/s" },
+            { "expr": "shion_llm_json_valid_ratio", "legendFormat": "json_valid_ratio" }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "CPU Throttling Ratio (cgroup CFS)",
+          "type": "timeseries",
+          "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "expr": "sum(rate(container_cpu_cfs_throttled_periods_total{namespace=\"shion-akademik\",container!=\"\"}[1m])) by (pod) / sum(rate(container_cpu_cfs_periods_total{namespace=\"shion-akademik\",container!=\"\"}[1m])) by (pod)",
+              "legendFormat": "{{pod}}"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "title": "CPU Usage & Memory Working Set",
+          "type": "timeseries",
+          "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 },
+          "targets": [
+            { "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"shion-akademik\",container!=\"\"}[1m])) by (pod)", "legendFormat": "cpu {{pod}}" },
+            { "expr": "sum(container_memory_working_set_bytes{namespace=\"shion-akademik\",container!=\"\"}) by (pod) / 1024 / 1024", "legendFormat": "mem_mb {{pod}}" }
+          ]
+        },
+        {
+          "id": 6,
+          "title": "Pod Restarts & OOMKilled",
+          "type": "stat",
+          "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 },
+          "targets": [
+            { "expr": "sum(kube_pod_container_status_restarts_total{namespace=\"shion-akademik\"}) by (pod)", "legendFormat": "restarts {{pod}}" },
+            { "expr": "sum(kube_pod_container_status_last_terminated_reason{namespace=\"shion-akademik\",reason=\"OOMKilled\"}) by (pod)", "legendFormat": "OOMKilled {{pod}}" }
+          ]
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: shion-akademik
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:11.2.2
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: GF_SECURITY_ADMIN_USER
+              value: "admin"
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              value: "admin"
+          volumeMounts:
+            - name: datasources
+              mountPath: /etc/grafana/provisioning/datasources
+            - name: dashboard-provider
+              mountPath: /etc/grafana/provisioning/dashboards
+            - name: dashboards
+              mountPath: /var/lib/grafana/dashboards
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+      volumes:
+        - name: datasources
+          configMap:
+            name: grafana-datasources
+        - name: dashboard-provider
+          configMap:
+            name: grafana-dashboard-provider
+        - name: dashboards
+          configMap:
+            name: grafana-shion-dashboard
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: shion-akademik
+spec:
+  type: ClusterIP
+  selector:
+    app: grafana
+  ports:
+    - port: 3000
+      targetPort: 3000
+      name: http

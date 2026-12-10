@@ -1,0 +1,20 @@
+# Skenario 2: Resource Hasil Profiling (Tanpa HPA) -> QoS Class: Burstable (CPU pinned)
+# Apply: kubectl -n shion-akademik patch deployment llm-service --patch-file k8s/scenarios/scenario-2-profiling.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-service
+  namespace: shion-akademik
+spec:
+  replicas: 1
+  template:
+    spec:
+      containers:
+        - name: llm-service
+          resources:
+            requests:
+              cpu: "2"
+              memory: "2.5Gi"
+            limits:
+              cpu: "2"
+              memory: "3Gi"

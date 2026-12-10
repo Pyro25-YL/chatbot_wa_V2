@@ -1,0 +1,32 @@
+{"id": "wa_001", "text": "min tambah tugas sistem operasi laporan praktikum 3 deadline besok jam 23.59", "intent": "tambah_tugas", "entities": {"mata_kuliah": "Sistem Operasi", "judul_tugas": "Laporan Praktikum 3", "tenggat": "besok jam 23.59"}}
+{"id": "wa_002", "text": "catet tugas kecerdasan buatan makalah ckai dikumpulkan jumat jam 5 sore", "intent": "tambah_tugas", "entities": {"mata_kuliah": "Kecerdasan Buatan", "judul_tugas": "Makalah CKAI", "tenggat": "jumat jam 5 sore"}}
+{"id": "wa_003", "text": "tolong tambahin pr basis data normalisasi erd deadline 20 desember", "intent": "tambah_tugas", "entities": {"mata_kuliah": "Basis Data", "judul_tugas": "Normalisasi ERD", "tenggat": "20 desember"}}
+{"id": "wa_004", "text": "asep buat tugas jaringan komputer konfigurasi vlan tgl 15 mei jam 12 siang", "intent": "tambah_tugas", "entities": {"mata_kuliah": "Jaringan Komputer", "judul_tugas": "Konfigurasi VLAN", "tenggat": "15 mei jam 12 siang"}}
+{"id": "wa_005", "text": "tambah tugas pemrograman web bikin rest api deadline lusa malam", "intent": "tambah_tugas", "entities": {"mata_kuliah": "Pemrograman Web", "judul_tugas": "Bikin REST API", "tenggat": "lusa malam"}}
+{"id": "wa_006", "text": "masukin tugas machine learning klasifikasi iris dl senin pagi jam 8", "intent": "tambah_tugas", "entities": {"mata_kuliah": "Machine Learning", "judul_tugas": "Klasifikasi Iris", "tenggat": "senin pagi jam 8"}}
+{"id": "wa_007", "text": "catat tugas algoritma pemrograman soal modul 4 dikumpulin rabu", "intent": "tambah_tugas", "entities": {"mata_kuliah": "Algoritma Pemrograman", "judul_tugas": "Soal Modul 4", "tenggat": "rabu"}}
+{"id": "wa_008", "text": "tambahin tugas kalkulus latihan integral lipat deadline kamis 18.00", "intent": "tambah_tugas", "entities": {"mata_kuliah": "Kalkulus", "judul_tugas": "Latihan Integral Lipat", "tenggat": "kamis 18.00"}}
+{"id": "wa_009", "text": "jadwal hari ini apa aja ya ges", "intent": "tanya_jadwal", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}
+{"id": "wa_010", "text": "besok ada kelas apa aja min?", "intent": "tanya_jadwal", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}
+{"id": "wa_011", "text": "spill jadwal kuliah hari senin dong", "intent": "tanya_jadwal", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}
+{"id": "wa_012", "text": "sistem operasi masuk jam berapa dan di ruang mana?", "intent": "tanya_jadwal", "entities": {"mata_kuliah": "Sistem Operasi", "judul_tugas": null, "tenggat": null}}
+{"id": "wa_013", "text": "ada jadwal pengganti ga minggu ini?", "intent": "tanya_jadwal", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}
+{"id": "wa_014", "text": "cek jadwal matkul kecerdasan buatan kelas 2025A", "intent": "tanya_jadwal", "entities": {"mata_kuliah": "Kecerdasan Buatan", "judul_tugas": null, "tenggat": null}}
+{"id": "wa_015", "text": "hari rabu kuliah mulai jam berapa sih", "intent": "tanya_jadwal", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}
+{"id": "wa_016", "text": "kelas basis data hari ini jadi masuk atau batal?", "intent": "tanya_jadwal", "entities": {"mata_kuliah": "Basis Data", "judul_tugas": null, "tenggat": null}}
+{"id": "wa_017", "text": "shion jelasin cara kerja deadlock di sistem operasi dong", "intent": "minta_bantuan_belajar", "entities": {"mata_kuliah": "Sistem Operasi", "judul_tugas": null, "tenggat": null}}
+{"id": "wa_018", "text": "gw bingung bedanya bfs sama dfs, bantu paham konsepnya dong", "intent": "minta_bantuan_belajar", "entities": {"mata_kuliah": "Kecerdasan Buatan", "judul_tugas": null, "tenggat": null}}
+{"id": "wa_019", "text": "ajarin cara ngerjain normalisasi database 3nf tanpa nyontek", "intent": "minta_bantuan_belajar", "entities": {"mata_kuliah": "Basis Data", "judul_tugas": null, "tenggat": null}}
+{"id": "wa_020", "text": "mau evaluasi pemakaian ai buat tugas makalah gw (ckai)", "intent": "minta_bantuan_belajar", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}
+{"id": "wa_021", "text": "bantu bikin latihan soal tentang paging dan virtual memory", "intent": "minta_bantuan_belajar", "entities": {"mata_kuliah": "Sistem Operasi", "judul_tugas": null, "tenggat": null}}
+{"id": "wa_022", "text": "gimana tips belajar machine learning biar ga ketergantungan chatgpt?", "intent": "minta_bantuan_belajar", "entities": {"mata_kuliah": "Machine Learning", "judul_tugas": null, "tenggat": null}}
+{"id": "wa_023", "text": "tolong review pemahaman gw soal tcp handshake dong", "intent": "minta_bantuan_belajar", "entities": {"mata_kuliah": "Jaringan Komputer", "judul_tugas": null, "tenggat": null}}
+{"id": "wa_024", "text": "latihan berpikir kritis pakai ai buat tugas algoritma gimana caranya", "intent": "minta_bantuan_belajar", "entities": {"mata_kuliah": "Algoritma Pemrograman", "judul_tugas": null, "tenggat": null}}
+{"id": "wa_025", "text": "halo shion lagi ngapain nih", "intent": "obrolan_lain", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}
+{"id": "wa_026", "text": "wkwk ngakak banget sih lu bro", "intent": "obrolan_lain", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}
+{"id": "wa_027", "text": "makasih banyak ya udah dibantuin", "intent": "obrolan_lain", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}
+{"id": "wa_028", "text": "siapa admin bot ini ya? minta kontaknya dong", "intent": "obrolan_lain", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}
+{"id": "wa_029", "text": "menu", "intent": "obrolan_lain", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}
+{"id": "wa_030", "text": "selamat pagi semua, semangat kuliahnya!", "intent": "obrolan_lain", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}
+{"id": "wa_031", "text": "cape banget hari ini pengen rebahan", "intent": "obrolan_lain", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}
+{"id": "wa_032", "text": "tutorial cara pakai bot ini gimana min", "intent": "obrolan_lain", "entities": {"mata_kuliah": null, "judul_tugas": null, "tenggat": null}}

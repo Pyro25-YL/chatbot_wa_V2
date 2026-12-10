@@ -1,0 +1,5 @@
+# Abaikan folder sementara & arsip legacy saat DVC memindai workspace
+_legacy_v1/
+node_modules/
+__pycache__/
+mlruns/

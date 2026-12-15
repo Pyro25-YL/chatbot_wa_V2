@@ -11,7 +11,7 @@ data:
   OLLAMA_MODEL: "qwen2.5:1.5b-instruct-q4_K_M"
   OLLAMA_FALLBACK_MODEL: "qwen2.5:0.5b"
   OLLAMA_NUM_THREAD: "4"
-  OLLAMA_TEMPERATURE: "0.3"
+  OLLAMA_TEMPERATURE: "0.2"
   OLLAMA_MAX_TOKENS: "256"
   WA_GATEWAY_URL: "http://wa-gateway:3001"
   SHION_API_URL: "http://shion-api:8000"

@@ -73,7 +73,9 @@ async function startBaileys() {
         logger: pino({ level: 'silent' }),
         browser: Browsers.ubuntu('Chrome'),
         printQRInTerminal: false,
-        syncFullHistory: false
+        syncFullHistory: false,
+        markOnlineOnConnect: false,
+        shouldIgnoreJid: (jid) => !jid || jid === 'status@broadcast' || jid.endsWith('@newsletter') || jid.endsWith('@broadcast')
     });
 
     sock.ev.on('creds.update', saveCreds);
@@ -117,12 +119,14 @@ async function startBaileys() {
         for (const rawMsg of messages) {
             if (!rawMsg?.key || rawMsg.key.fromMe) continue;
             const remoteJid = rawMsg.key.remoteJid;
-            if (!remoteJid || remoteJid === 'status@broadcast' || !rawMsg.message) continue;
+            if (!remoteJid || remoteJid === 'status@broadcast' || remoteJid.endsWith('@newsletter') || remoteJid.endsWith('@broadcast') || !rawMsg.message) continue;
 
             const isGroup = remoteJid.endsWith('@g.us');
             const senderJid = rawMsg.key.participant || remoteJid;
             const senderNumber = senderJid.split('@')[0].split(':')[0].replace(/\D/g, '');
-            const text = extractMessageText(rawMsg.message);
+            const text = extractMessageText(rawMsg.message).trim();
+            if (!text) continue; // Abaikan stiker, reaksi, foto tanpa caption, protocolMessage, dll.
+            const safeText = text.slice(0, 4000);
             const contextInfo = extractContextInfo(rawMsg.message);
             const mentionedIds = contextInfo?.mentionedJid || [];
 
@@ -152,13 +156,13 @@ async function startBaileys() {
                         sender_jid: senderJid,
                         sender_number: senderNumber,
                         push_name: rawMsg.pushName || '',
-                        text,
+                        text: safeText,
                         is_tagged: isTagged,
                         is_reply_to_bot: isReplyToBot,
                         mentioned_ids: mentionedIds,
                         message_id: rawMsg.key.id || ''
                     },
-                    { timeout: 60000 }
+                    { timeout: 120000 }
                 );
 
                 const data = res.data || {};

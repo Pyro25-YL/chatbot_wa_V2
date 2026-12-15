@@ -13,7 +13,12 @@ from sklearn.metrics import accuracy_score, classification_report, f1_score
 from sklearn.model_selection import train_test_split
 
 MODEL_NAME = os.getenv("MODEL_NAME", "intfloat/multilingual-e5-small")
-DEFAULT_DATASET = Path(__file__).resolve().parents[2] / "data" / "dataset_wa.jsonl"
+_P = Path(__file__).resolve()
+DEFAULT_DATASET = (
+    _P.parent / "data" / "dataset_wa.jsonl"
+    if (_P.parent / "data" / "dataset_wa.jsonl").exists()
+    else (_P.parents[2] / "data" / "dataset_wa.jsonl" if len(_P.parents) > 2 else Path("/app/data/dataset_wa.jsonl"))
+)
 DATASET_PATH = Path(os.getenv("DATASET_PATH", str(DEFAULT_DATASET)))
 ARTIFACT_DIR = Path(os.getenv("ARTIFACT_DIR", str(Path(__file__).resolve().parent / "artifacts")))
 ARTIFACT_PATH = ARTIFACT_DIR / "intent_classifier.joblib"

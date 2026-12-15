@@ -11,7 +11,17 @@ from pydantic import BaseModel, Field
 
 from .akademik import generate_ics_calendar, handle_message_intent
 from .config import settings
-from .db import check_db_ready, get_group_settings, get_jadwal_for_kelas, pool
+from .db import (
+    check_db_ready,
+    ensure_ckai_schema,
+    get_active_ckai_session,
+    get_chat_history,
+    get_jadwal_for_kelas,
+    pool,
+    save_chat_turn,
+    set_ckai_session_state,
+)
+from .llm_client import CKAI_INITIAL_PROMPT, evaluate_ckai_answers
 from .metrics import SHION_ERRORS_TOTAL, SHION_REQUEST_DURATION, SHION_REQUESTS_TOTAL
 from .scheduler import create_scheduler
 
@@ -32,6 +42,7 @@ signal.signal(signal.SIGINT, _handle_shutdown_signal)
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     await pool.open()
+    await ensure_ckai_schema()
     scheduler.start()
     print("[shion-api] PostgreSQL pool opened & APScheduler started.")
     yield
@@ -119,6 +130,61 @@ async def webhook_message(req: WebhookMessageRequest):
             return {"ignored": True, "reason": "group_filter"}
 
     try:
+        session_id = req.sender_number or req.chat_id
+
+        # 1. Perintah eksplisit 'ckai' (kosong atau dengan topik): langsung mulai sesi CKAI
+        if clean == "ckai" or clean.startswith("ckai "):
+            await set_ckai_session_state(session_id, status="awaiting_answers", turn_count=0)
+            elapsed = time.perf_counter() - start
+            SHION_REQUEST_DURATION.observe(elapsed)
+            SHION_REQUESTS_TOTAL.labels(intent="minta_bantuan_belajar", source=req.source, status="200").inc()
+            return {
+                "ok": True,
+                "intent": "minta_bantuan_belajar",
+                "confidence": 1.0,
+                "reply": CKAI_INITIAL_PROMPT,
+            }
+
+        # 2. Cek sesi CKAI aktif SEBELUM memanggil intent-service
+        active_ckai = await get_active_ckai_session(session_id, ttl_minutes=15)
+        if active_ckai:
+            if clean in ("batal", "cancel", "keluar", "stop"):
+                await set_ckai_session_state(session_id, status="cancelled", turn_count=active_ckai["turn_count"])
+                elapsed = time.perf_counter() - start
+                SHION_REQUEST_DURATION.observe(elapsed)
+                SHION_REQUESTS_TOTAL.labels(intent="minta_bantuan_belajar", source=req.source, status="200").inc()
+                return {
+                    "ok": True,
+                    "intent": "minta_bantuan_belajar",
+                    "confidence": 1.0,
+                    "reply": "✅ Sesi evaluasi CKAI dibatalkan. Ada lagi yang bisa dibantu?",
+                }
+            if clean == "menu":
+                await set_ckai_session_state(session_id, status="cancelled", turn_count=active_ckai["turn_count"])
+            else:
+                history = await get_chat_history(session_id, limit=settings.MAX_HISTORY_TURNS)
+                ckai_res = await evaluate_ckai_answers(req.text, history)
+                await save_chat_turn(session_id, "user", req.text)
+                await save_chat_turn(session_id, "assistant", ckai_res["reply"])
+                await set_ckai_session_state(
+                    session_id=session_id,
+                    status="completed",
+                    turn_count=active_ckai["turn_count"] + 1,
+                    ckai_index=ckai_res["ckai_index"],
+                    level=ckai_res["level"],
+                    answers={"user_answers": req.text, "calc": ckai_res.get("details")},
+                )
+                elapsed = time.perf_counter() - start
+                SHION_REQUEST_DURATION.observe(elapsed)
+                SHION_REQUESTS_TOTAL.labels(intent="minta_bantuan_belajar", source=req.source, status="200").inc()
+                return {
+                    "ok": True,
+                    "intent": "minta_bantuan_belajar",
+                    "confidence": 1.0,
+                    "reply": ckai_res["reply"],
+                }
+
+        # 3. Normal routing via intent-service
         intent_res = await classify_intent(req.text)
         intent = intent_res.get("intent", "obrolan_lain")
 

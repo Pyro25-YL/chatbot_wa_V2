@@ -271,7 +271,14 @@ async def handle_message_intent(payload: Dict[str, Any], predicted_intent: str) 
             return {"reply": "📭 Belum ada data mahasiswa atau log presensi untuk kelas ini."}
         return {"document": doc}
 
-    if clean_text in ("tugas", "list tugas", "daftar tugas"):
+    is_list_tugas_query = (
+        clean_text in ("tugas", "list tugas", "daftar tugas", "info tugas", "cek tugas")
+        or (
+            bool(re.search(r"\b(info|lihat|cek|list|daftar|spill|tampil\w*|ada)\s+(?:daftar\s+)?(?:tugas|pr)\b", clean_text))
+            and not bool(re.search(r"\b(tambah\w*|catat|catet|buat|bikin|masukin)\b", clean_text))
+        )
+    )
+    if is_list_tugas_query:
         rows = await list_tugas(kelas_id)
         if not rows:
             return {"reply": "🎉 Tidak ada tugas aktif saat ini!"}

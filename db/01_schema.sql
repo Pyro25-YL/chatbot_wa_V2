@@ -156,9 +156,10 @@ CREATE INDEX IF NOT EXISTS idx_chat_history_session ON public.chat_history (sess
 CREATE TABLE IF NOT EXISTS public.ckai_sessions (
     id SERIAL PRIMARY KEY,
     session_id VARCHAR(120) UNIQUE NOT NULL,
+    status VARCHAR(30) DEFAULT 'idle',
     turn_count INTEGER DEFAULT 0,
     ckai_index NUMERIC(4,2),
-    level VARCHAR(20),
+    level VARCHAR(50),
     answers_json JSONB DEFAULT '{}'::jsonb,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );

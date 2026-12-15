@@ -229,6 +229,63 @@ async def save_chat_turn(session_id: str, role: str, content: str) -> None:
             )
 
 
+async def ensure_ckai_schema() -> None:
+    async with pool.connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                "ALTER TABLE public.ckai_sessions ADD COLUMN IF NOT EXISTS status VARCHAR(30) DEFAULT 'idle'"
+            )
+            await cur.execute(
+                "ALTER TABLE public.ckai_sessions ALTER COLUMN level TYPE VARCHAR(50)"
+            )
+
+
+async def get_active_ckai_session(session_id: str, ttl_minutes: int = 15) -> Optional[Dict[str, Any]]:
+    async with pool.connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """SELECT * FROM public.ckai_sessions
+                   WHERE session_id = %s
+                     AND status = 'awaiting_answers'
+                     AND updated_at > NOW() - (%s * INTERVAL '1 minute')
+                   LIMIT 1""",
+                (session_id, ttl_minutes),
+            )
+            return await cur.fetchone()
+
+
+async def set_ckai_session_state(
+    session_id: str,
+    status: str,
+    turn_count: int = 0,
+    ckai_index: Optional[float] = None,
+    level: Optional[str] = None,
+    answers: Optional[Dict[str, Any]] = None,
+) -> None:
+    async with pool.connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """INSERT INTO public.ckai_sessions (session_id, status, turn_count, ckai_index, level, answers_json, updated_at)
+                   VALUES (%s, %s, %s, %s, %s, COALESCE(%s::jsonb, '{}'::jsonb), CURRENT_TIMESTAMP)
+                   ON CONFLICT (session_id) DO UPDATE SET
+                       status = EXCLUDED.status,
+                       turn_count = EXCLUDED.turn_count,
+                       ckai_index = COALESCE(EXCLUDED.ckai_index, public.ckai_sessions.ckai_index),
+                       level = COALESCE(EXCLUDED.level, public.ckai_sessions.level),
+                       answers_json = COALESCE(%s::jsonb, public.ckai_sessions.answers_json),
+                       updated_at = CURRENT_TIMESTAMP""",
+                (
+                    session_id,
+                    status,
+                    turn_count,
+                    ckai_index,
+                    level,
+                    json.dumps(answers) if answers is not None else None,
+                    json.dumps(answers) if answers is not None else None,
+                ),
+            )
+
+
 async def get_or_create_ckai_session(session_id: str) -> Dict[str, Any]:
     async with pool.connection() as conn:
         async with conn.cursor() as cur:

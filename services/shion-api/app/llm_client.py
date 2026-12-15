@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 import httpx
 from pydantic import BaseModel, ValidationError
 
+from .ckai import calculate_ckai_score, format_ckai_header
 from .config import settings
 from .metrics import (
     SHION_ERRORS_TOTAL,
@@ -37,24 +38,34 @@ class ExtractedAcademicEntities(BaseModel):
     hari: Optional[str] = None
 
 
-async def _call_ollama(messages: List[Dict[str, str]], format_json: bool = False) -> str:
+async def _call_ollama(
+    messages: List[Dict[str, str]],
+    format_json: bool = False,
+    stop: Optional[List[str]] = None,
+) -> str:
+    options: Dict[str, Any] = {
+        "temperature": settings.OLLAMA_TEMPERATURE,
+        "num_predict": settings.OLLAMA_MAX_TOKENS,
+        "num_thread": settings.OLLAMA_NUM_THREAD,
+        "num_ctx": 2048,
+        "repeat_penalty": 1.2,
+        "repeat_last_n": 128,
+    }
+    if stop:
+        options["stop"] = stop
+
     payload: Dict[str, Any] = {
         "model": settings.OLLAMA_MODEL,
         "messages": messages,
         "stream": False,
         "keep_alive": "24h",
-        "options": {
-            "temperature": settings.OLLAMA_TEMPERATURE,
-            "num_predict": settings.OLLAMA_MAX_TOKENS,
-            "num_thread": settings.OLLAMA_NUM_THREAD,
-            "num_ctx": 2048,
-        },
+        "options": options,
     }
     if format_json:
         payload["format"] = "json"
 
     start = time.perf_counter()
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    async with httpx.AsyncClient(timeout=settings.OLLAMA_TIMEOUT) as client:
         resp = await client.post(f"{settings.OLLAMA_URL}/api/chat", json=payload)
         resp.raise_for_status()
         data = resp.json()
@@ -87,7 +98,9 @@ async def extract_academic_json(text: str, intent: str) -> ExtractedAcademicEnti
     system_msg = (
         "You are an accurate academic entity extractor for Indonesian WhatsApp messages. "
         "Return ONLY valid JSON matching schema: "
-        '{"mata_kuliah": string|null, "judul_tugas": string|null, "tenggat": string|null, "hari": string|null}.'
+        '{"mata_kuliah": string|null, "judul_tugas": string|null, "tenggat": string|null, "hari": string|null}.\n'
+        'Contoh input: "min tambah tugas sistem operasi laporan modul 3 deadline besok jam 23.59"\n'
+        'Contoh output: {"mata_kuliah": "Sistem Operasi", "judul_tugas": "Laporan Modul 3", "tenggat": "besok jam 23.59", "hari": null}'
     )
     user_msg = f"Intent: {intent}\nPesan: {text}"
     messages = [
@@ -153,17 +166,61 @@ async def generate_ckai_scaffolding(
     return {"reply": reply, "ckai_index": ckai_index, "level": level}
 
 
+async def evaluate_ckai_answers(
+    text: str,
+    history: List[Dict[str, str]],
+) -> Dict[str, Any]:
+    """
+    Menghitung CKAI Index (0.0-10.0) secara deterministik di Python, lalu meminta LLM
+    melengkapi Analisis Singkat & Pertanyaan Scaffolding (maks 100 kata).
+    """
+    calc = calculate_ckai_score(text)
+    ckai_score = calc["ckai_score"]
+    kategori = calc["kategori"]
+    header = format_ckai_header(ckai_score, kategori)
+
+    messages = [{"role": "system", "content": CKAI_SYSTEM_PROMPT}]
+    messages.extend(history[-2:])
+    messages.append({
+        "role": "user",
+        "content": (
+            f"Jawaban mahasiswa:\n{text}\n\n"
+            f"Skor CKAI (sudah dihitung sistem): {ckai_score}/10 — {kategori}.\n\n"
+            "Tugasmu HANYA melengkapi 2 bagian singkat berikut dalam Bahasa Indonesia "
+            "(total MAKSIMAL 100 kata, jangan tulis ulang skor/header dan jangan mengulang kalimat):\n"
+            "1. *Analisis Singkat*: (tepat 2 kalimat evaluasi penggunaan AI mahasiswa)\n"
+            "2. *Pertanyaan Scaffolding*: (tepat 2 pertanyaan pemantik agar mahasiswa memahami konsep tugasnya)\n\n"
+            "Akhiri dengan tag [SELESAI]."
+        ),
+    })
+
+    llm_body = await _call_ollama(
+        messages,
+        format_json=False,
+        stop=["\n3.", "[SELESAI]"],
+    )
+    llm_body = llm_body.replace("[SELESAI]", "").strip()
+
+    full_reply = f"{header}\n\n{llm_body}" if llm_body else header
+    return {
+        "reply": full_reply,
+        "ckai_index": ckai_score,
+        "level": kategori,
+        "details": calc,
+    }
+
+
 async def generate_shion_chat(
     text: str,
     history: List[Dict[str, str]],
     admin_prompt_text: str,
 ) -> str:
     system_prompt = (
-        'Lu adalah "Shion", teman tongkrongan WhatsApp yang asik dan nyambung diajak ngobrol.\n'
+        "Kamu adalah SHION, asisten bot akademik kampus. Pengguna yang mengajakmu bicara adalah mahasiswa (BUKAN Shion). "
+        "Jangan pernah memanggil pengguna dengan nama Shion dan jangan menolak pertanyaan wajar dengan kalimat 'Maaf, saya tidak bisa membantu Anda'.\n"
         "ATURAN WAJIB:\n"
-        '- SELALU pakai "gw" (bukan aku/saya) dan "lu" (bukan kamu/anda).\n'
-        "- Jawab SINGKAT, maksimal 1-2 kalimat pendek.\n"
-        "- Jangan mengarang konteks yang tidak disebutkan user.\n\n"
+        "- Jawab dalam Bahasa Indonesia yang ramah, santai ('gw'/'lu' atau santai kampus), dan ringkas (1-2 kalimat).\n"
+        "- Jangan mengarang konteks yang tidak disebutkan mahasiswa.\n\n"
         f"INFO ADMIN BOT:\n{admin_prompt_text}"
     )
     messages = [{"role": "system", "content": system_prompt}]

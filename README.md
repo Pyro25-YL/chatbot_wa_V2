@@ -10,8 +10,8 @@ Proyek ini disusun untuk memenuhi UAS Sistem Operasi — Prodi S1 Kecerdasan Art
 
 | No | Nama Anggota | NIM | Peran & Konsep yang Ditangani |
 | :---: | :--- | :--- | :--- |
-| 1 | **Mutia Alma Sovia** | `25032014058` | **AI:** Model `qwen2.5:3b` & `multilingual-e5-small`, dataset uji, script inferensi & evaluasi. **Resource Management:** Profiling awal, analisis CFS & CPU throttling, memori & OOM killer. |
-| 2 | **Yoga Candra Putra** | `25032014053` | **Docker:** Multi-stage Dockerfile non-root, `docker-compose.yml`, image di GHCR. **Kubernetes:** Manifest, probe, HPA, cluster `kind`, uji *self-healing*. **Resource Management:** `requests`/`limits` skenario, analisis cgroups, namespaces & sinyal. |
+| 1 | **Yoga Candra Putra** | `25032014053` | **Docker:** Multi-stage Dockerfile non-root, `docker-compose.yml`, image di GHCR. **Kubernetes:** Manifest, probe, HPA, cluster `kind`, uji *self-healing*. **Resource Management:** `requests`/`limits` skenario, analisis cgroups, namespaces & sinyal. |
+| 2 | **Mutia Alma Sovia** | `25032014058` | **AI:** Model `qwen2.5:3b` & `multilingual-e5-small`, dataset uji, script inferensi & evaluasi. **Resource Management:** Profiling awal, analisis CFS & CPU throttling, memori & OOM killer. |
 | 3 | **Muhammad Ibnu Reza** | `25032014031` | **MLOps:** MLflow, DVC, `Makefile`, Prometheus & Grafana. **Antarmuka:** `chat-simulator` Web UI. **Resource Management:** Script load test `k6`, data latency `p95`/`p99`, dashboard utilisasi CPU & memori. |
 
 ---

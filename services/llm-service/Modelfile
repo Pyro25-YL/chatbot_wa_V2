@@ -1,4 +1,4 @@
-FROM qwen2.5:1.5b-instruct-q4_K_M
+FROM qwen2.5:3b
 
 PARAMETER temperature 0.3
 PARAMETER num_ctx 2048

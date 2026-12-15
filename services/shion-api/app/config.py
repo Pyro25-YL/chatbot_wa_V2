@@ -8,7 +8,7 @@ class Settings:
     )
     INTENT_SERVICE_URL: str = os.getenv("INTENT_SERVICE_URL", "http://intent-service:8001").rstrip("/")
     OLLAMA_URL: str = os.getenv("OLLAMA_URL", "http://llm-service:11434").rstrip("/")
-    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b-instruct-q4_K_M")
+    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
     OLLAMA_FALLBACK_MODEL: str = os.getenv("OLLAMA_FALLBACK_MODEL", "qwen2.5:0.5b")
     OLLAMA_NUM_THREAD: int = int(os.getenv("OLLAMA_NUM_THREAD", "4"))
     OLLAMA_TEMPERATURE: float = float(os.getenv("OLLAMA_TEMPERATURE", "0.2"))

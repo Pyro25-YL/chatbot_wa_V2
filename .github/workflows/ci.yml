@@ -1,0 +1,69 @@
+name: SHION Akademik v2 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Syntax & Manifest Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate Python syntax
+        run: |
+          python -m py_compile \
+            services/shion-api/app/*.py \
+            services/intent-service/*.py \
+            services/chat-simulator/app.py \
+            services/llm-service/get_model_digest.py \
+            scripts/eval/evaluate.py \
+            scripts/loadtest/run_experiments.py
+
+      - name: Validate Node.js syntax (wa-gateway)
+        run: |
+          node -c services/wa-gateway/src/index.js
+          node -c services/wa-gateway/src/send_queue.js
+
+      - name: Validate Docker Compose & Kubernetes YAML
+        run: |
+          pip install pyyaml
+          python -c "
+          import glob, yaml
+          files = ['docker-compose.yml'] + glob.glob('k8s/**/*.yaml', recursive=True)
+          for f in files:
+              with open(f, 'r', encoding='utf-8') as fh:
+                  list(yaml.safe_load_all(fh))
+          print(f'Validated {len(files)} YAML files.')
+          "
+
+  docker-build:
+    name: Docker Build Check
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service:
+          - wa-gateway
+          - shion-api
+          - chat-simulator
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build ${{ matrix.service }} image
+        run: docker build -t shion-${{ matrix.service }}:ci ./services/${{ matrix.service }}

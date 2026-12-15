@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-PRIMARY_MODEL="${OLLAMA_MODEL:-qwen2.5:1.5b-instruct-q4_K_M}"
+PRIMARY_MODEL="${OLLAMA_MODEL:-qwen2.5:3b}"
 FALLBACK_MODEL="${OLLAMA_FALLBACK_MODEL:-qwen2.5:0.5b}"
 
 echo "[llm-service] Pulling primary model: ${PRIMARY_MODEL}"

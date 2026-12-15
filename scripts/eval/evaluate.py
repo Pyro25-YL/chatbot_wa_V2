@@ -20,7 +20,7 @@ OUT_DIR = Path(__file__).resolve().parent / "results"
 
 INTENT_SERVICE_URL = os.getenv("INTENT_SERVICE_URL", "http://localhost:8001").rstrip("/")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b-instruct-q4_K_M")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
 OLLAMA_NUM_THREAD = int(os.getenv("OLLAMA_NUM_THREAD", "4"))
 OLLAMA_TEMPERATURE = float(os.getenv("OLLAMA_TEMPERATURE", "0.3"))
 PROMPT_VERSION = os.getenv("PROMPT_VERSION", "v2.0")

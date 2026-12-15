@@ -46,7 +46,7 @@ services:
       - "11434:11434"
     environment:
       OLLAMA_KEEP_ALIVE: "24h"
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b-instruct-q4_K_M}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
       OLLAMA_FALLBACK_MODEL: ${OLLAMA_FALLBACK_MODEL:-qwen2.5:0.5b}
       OLLAMA_NUM_THREAD: ${OLLAMA_NUM_THREAD:-4}
       TZ: Asia/Jakarta
@@ -88,7 +88,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       INTENT_SERVICE_URL: http://intent-service:8001
       OLLAMA_URL: http://llm-service:11434
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b-instruct-q4_K_M}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
       OLLAMA_FALLBACK_MODEL: ${OLLAMA_FALLBACK_MODEL:-qwen2.5:0.5b}
       OLLAMA_NUM_THREAD: ${OLLAMA_NUM_THREAD:-4}
       OLLAMA_TEMPERATURE: ${OLLAMA_TEMPERATURE:-0.2}

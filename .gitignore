@@ -3,6 +3,7 @@ _legacy_v1/
 
 # Environment & Auth
 .env
+.env.*
 auth_info_baileys/
 .wwebjs_auth/
 .wwebjs_cache/

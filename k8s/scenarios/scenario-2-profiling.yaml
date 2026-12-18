@@ -1,4 +1,4 @@
-# Skenario 2: Resource Hasil Profiling (Tanpa HPA) -> QoS Class: Burstable (CPU pinned)
+# Skenario 2: nilai awal pembanding. Sesuaikan dengan hasil profiling kelompok sebelum pengukuran.
 # Apply: kubectl -n shion-akademik patch deployment llm-service --patch-file k8s/scenarios/scenario-2-profiling.yaml
 apiVersion: apps/v1
 kind: Deployment

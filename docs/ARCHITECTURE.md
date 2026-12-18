@@ -15,7 +15,7 @@ flowchart LR
 
     MLF["mlflow<br/>(Experiment Tracking)<br/>:5000"] <--> PG
     INTENT -.->|"log train metrics"| MLF
-    EVAL["scripts/eval"] -.->|"log eval + SHA256"| MLF
+    EVAL["model/evaluate.py"] -.->|"log eval + SHA-256"| MLF
 
     PROM["Prometheus<br/>+ kube-state-metrics<br/>+ cAdvisor"] -->|"scrape /metrics"| API
     PROM -->|"scrape /metrics"| INTENT
@@ -36,12 +36,14 @@ flowchart LR
 
 ## 3. Ukuran Docker Image (Hasil Build Multi-Stage Non-Root)
 
+Ukuran hasil build lokal Linux/amd64 dari `docker image ls`. Bobot Qwen disimpan di volume Ollama.
+
 | Service / Image | Base Image | Ukuran Image | Non-Root User |
 | :--- | :--- | :---: | :---: |
-| `shion-api` | `python:3.11-slim` (multi-stage) | **308 MB** | `appuser` (UID 1000) |
+| `shion-api` | `python:3.11-slim` | **307 MB** | `appuser` (UID 1000) |
 | `wa-gateway` | `node:22-alpine` (multi-stage) | **324 MB** | `node` (UID 1000) |
 | `chat-simulator` | `python:3.11-slim` (multi-stage) | **279 MB** | `appuser` (UID 1000) |
-| `intent-service` | `python:3.11-slim` + PyTorch CPU-only (multi-stage) | **2.9 GB** | `appuser` (UID 1000) |
-| `postgres` | `postgres:16-alpine` | **435 MB** | `postgres` |
-| `mlflow` | `ghcr.io/mlflow/mlflow:v2.16.2` | **1.15 GB** | default |
-| `llm-service` | `ollama/ollama:latest` | **8.56 GB** | default |
+| `intent-service` | `python:3.11-slim` + PyTorch CPU-only | **2.85 GB** | `appuser` (UID 1000) |
+| `postgres` | `postgres:16-alpine` | **435 MB** | `postgres` (UID 70) |
+| `mlflow` | `ghcr.io/mlflow/mlflow:v2.16.2` | **1.16 GB** | `appuser` (UID 1000) |
+| `llm-service` | `ollama/ollama` 0.40.22 (digest dipin) | **8.56 GB** | `ollama` (UID 10001) |

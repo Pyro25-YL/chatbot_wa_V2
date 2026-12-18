@@ -28,40 +28,24 @@ Lihat diagram arsitektur dan tabel ukuran image lengkap di [docs/ARCHITECTURE.md
 | `llm-service` | Ollama (`qwen2.5:3b` `Q4_K_M`) | `11434` | Inferensi LLM lokal untuk ekstraksi JSON entitas tugas/jadwal, *Analisis Singkat* & *Scaffolding* CKAI, dan chat persona Shion. |
 | `chat-simulator` | Python FastAPI + HTML/JS | `8080` | Web UI cadangan demo (mirip WhatsApp) yang menembak langsung `shion-api` `/webhook/message`. |
 | `postgres` | PostgreSQL 16 (`absensi_KA` & `mlflow`) | `5432` | Penyimpanan data akademik (`kelas`, `jadwal`, `tugas`, `log_absensi`, `ckai_sessions`, `chat_history`) dan backend MLflow. |
-| `mlflow` | MLflow Tracking Server | `5000` | Pencatatan eksperimen training `intent-service` dan evaluasi AI (`scripts/eval/`). |
+| `mlflow` | MLflow Tracking Server | `5000` | Pencatatan eksperimen training dan evaluasi dari `model/`. |
 
 ---
 
-## Struktur Direktori
+## Struktur Direktori (Sesuai Template UAS Bagian B.1)
 
 ```text
-
 .
+├── app/                   # Kode aplikasi 5 microservice (wa-gateway, shion-api, intent-service, llm-service, chat-simulator)
+├── model/                 # Training, evaluasi, contoh latihan, dan data uji sintetis
+├── docker/                # Docker Compose dan Dockerfile multi-stage non-root
+├── k8s/                   # Manifest Kubernetes (kind, base/, hpa/, scenarios/, monitoring/)
+├── mlops/                 # Dependensi serta keluaran evaluasi dan MLflow
 ├── .github/workflows/     # CI GitHub Actions (validasi sintaks, YAML, Docker build)
-├── services/
-│   ├── wa-gateway/        # Node.js + Baileys + Express (non-root Dockerfile)
-│   ├── shion-api/         # FastAPI + APScheduler + CKAI + Prometheus (non-root Dockerfile)
-│   ├── intent-service/    # FastAPI + e5-small + scikit-learn (CPU-only non-root Dockerfile)
-│   ├── llm-service/       # Konfigurasi Ollama & helper SHA256 digest
-│   └── chat-simulator/    # Web UI simulator (non-root Dockerfile)
-├── db/                    # Skema PostgreSQL (00_create_databases.sql, 01_schema.sql, 02_seed_admin.sql, 03_seed_demo_jadwal.sql)
-├── data/                  # Dataset JSONL pesan WA & panduan DVC
-├── scripts/
-│   ├── eval/              # Evaluasi AI & logging ke MLflow
-│   └── loadtest/          # Script k6 & runner 3x pengulangan
-├── k8s/
-│   ├── kind-config.yaml   # Cluster kind 1 control-plane + 2 worker
-│   ├── setup-kind.sh      # Setup kind + metrics-server (--kubelet-insecure-tls)
-│   ├── base/              # Namespace, ConfigMap, Secret, PVC, StatefulSet  Deployment, Service
-│   ├── hpa/               # HPA (autoscaling/v2, maxReplicas: 3)
-│   ├── scenarios/         # Manifest Skenario 1, 2, 3 & variasi HPA
-│   └── monitoring/        # Prometheus, kube-state-metrics, Grafana + alert rules
-├── docs/
-│   ├── ARCHITECTURE.md    # Diagram arsitektur, alur data & ukuran Docker image
-│   ├── MODEL_CARD.md      # Lisensi, spesifikasi model & digest SHA256 Ollama
-│   ├── OS_EXPERIMENTS.md  # Panduan uji cgroup v2, QoS, self-healing, k6, HPA
-│   └── PROJECT_STRUCTURE.md # Penjelasan lengkap fungsi setiap folder & file
-├── docker-compose.yml
+├── experiments/           # Script load test k6 & runner 3x pengulangan (k6_shion.js, run_experiments.py)
+├── docs/                  # ARCHITECTURE.md, MODEL_CARD.md, OS_EXPERIMENTS.md, PROJECT_STRUCTURE.md
+├── db/                    # Skema PostgreSQL (absensi_KA & mlflow)
+├── docker-compose.yml     # Memuat docker/compose.yaml dari root repo
 ├── Makefile
 ├── .env.example
 ├── LICENSE
@@ -77,22 +61,33 @@ Lihat diagram arsitektur dan tabel ukuran image lengkap di [docs/ARCHITECTURE.md
 cp .env.example .env
 # Edit .env sesuai kredensial Anda
 make up
-make init-llm
+docker compose ps
 ```
+
+Ollama menyiapkan model saat startup. Tarikan pertama dan pelatihan classifier membutuhkan waktu. Compose menunggu API model siap sebelum menjalankan API utama.
 
 ### 2. Cluster Kubernetes (`kind` Multi-Node)
 ```bash
 sh k8s/setup-kind.sh
-kubectl -n shion-akademik create secret generic shion-secret --from-env-file=.env --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f k8s/base/namespace.yaml
+kubectl -n shion-akademik create secret generic shion-secret --from-env-file=/path/to/k8s-secrets.env
+make load-kind
 make deploy
+kubectl -n shion-akademik get pods,svc,hpa
 ```
+
+File lokal `k8s-secrets.env` harus menyediakan `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL` untuk database `absensi_KA`, dan `MLFLOW_BACKEND_URI` untuk database `mlflow`. Gunakan host `postgres:5432` pada kedua URI dan URL-encode karakter khusus di kredensial. Untuk cluster yang mengambil image dari registry, gunakan `make push` dengan nilai `REGISTRY` dan `TAG` yang sama ketika menjalankan `make deploy`.
+
+Tag default mengikuti commit Git. Jika menguji perubahan yang belum di-commit, berikan tag baru yang sama ke kedua langkah, misalnya `make load-kind TAG=demo-v2` dan `make deploy TAG=demo-v2`.
+
+Untuk membuka simulator, jalankan `kubectl -n shion-akademik port-forward svc/chat-simulator 8080:8080` lalu buka [simulator lokal](http://localhost:8080). PostgreSQL membuat skema pada volume baru. Jika ingin menampilkan contoh jadwal pada database demo, masukkan `db/03_seed_demo_jadwal.sql` melalui `psql`.
 
 ---
 
 ## Daftar Perintah `Makefile`
 - `make up` / `make down`: Menyalakan / mematikan seluruh stack Docker Compose.
-- `make build` / `make push`: Build dan push image ke GHCR dengan tag commit Git (`git rev-parse --short HEAD`).
-- `make deploy`: Menerapkan `k8s/base`, `k8s/monitoring`, dan `k8s/hpa` ke cluster Kubernetes.
-- `make init-llm`: Menarik model `qwen2.5:3b` (fallback `qwen2.5:0.5b`) ke `llm-service`.
-- `make eval`: Menjalankan evaluasi AI (`scripts/eval/evaluate.py`) dan logging ke MLflow.
-- `make smoke-test` / `make loadtest`: Menjalankan smoke test atau load test `k6` 3x pengulangan (`VU = 1, 5, 10`).
+- `make build` / `make push` / `make load-kind` membangun semua image dengan tag commit Git dan menyiapkannya di registry atau cluster lokal.
+- `make deploy` menerapkan image dengan tag yang sama, memastikan skema PostgreSQL tersedia, dan memasang monitoring serta HPA classifier.
+- `make init-llm` mengulang penyiapan model Ollama bila diperlukan.
+- `make eval` menjalankan evaluasi AI di `model/evaluate.py` dan mencatat hasil ke MLflow.
+- `make smoke-test` dan `make loadtest SCENARIO=ketat` menjalankan k6 dan menyimpan hasil di folder terpisah untuk setiap eksekusi.

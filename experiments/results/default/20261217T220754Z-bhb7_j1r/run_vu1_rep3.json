@@ -1,0 +1,12 @@
+{
+  "vus": 1,
+  "duration": "5m",
+  "smoke": false,
+  "total_requests": 8,
+  "rps": 0.0242,
+  "error_rate": 0.375,
+  "p50_ms": 33177.57,
+  "p95_ms": 59999.87,
+  "p99_ms": 60000.48,
+  "avg_ms": 35735.61
+}

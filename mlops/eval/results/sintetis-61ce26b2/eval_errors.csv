@@ -1,0 +1,6 @@
+id,stage,text,expected,predicted
+sintetis_02,tenggat_em,Masukin laporan uji sensor buat mata kuliah IoT. Dikumpul tanggal 8 Januari jam 10 pagi.,tanggal 8 Januari jam 10 pagi,8 Januari jam 10 pagi
+sintetis_03,intent,Boleh catatin poster enkripsi untuk Keamanan Komputer? Deadline 12 Februari.,tambah_tugas,minta_bantuan_belajar
+sintetis_07,intent,Minta info ruang kuliah HCI buat kelas sore Jumat.,tanya_jadwal,tambah_tugas
+sintetis_09,intent,Kasih satu pertanyaan pemandu supaya aku bisa bedain mutex sama semaphore sendiri.,minta_bantuan_belajar,obrolan_lain
+sintetis_12,intent,"Bantu aku memahami starvation pakai contoh sederhana, sisakan kesimpulannya buat aku.",minta_bantuan_belajar,obrolan_lain

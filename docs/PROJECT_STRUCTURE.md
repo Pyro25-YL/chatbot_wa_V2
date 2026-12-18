@@ -30,68 +30,68 @@ Berisi konfigurasi utama proyek, orkestrasi lokal Docker Compose, otomatisasi pe
 
 ---
 
-## 3. Folder `services/`
+## 3. Folder `app/`
 **Fungsi:** Menyimpan kode sumber 5 microservice utama aplikasi (masing-masing berdiri sendiri dengan `Dockerfile` multi-stage & non-root).
 
-### 3.1 `services/wa-gateway/`
+### 3.1 `app/wa-gateway/`
 **Fungsi:** Gateway WhatsApp berbasis Node.js + `@whiskeysockets/baileys` + Express (`replicas: 1`). Menerima pesan WhatsApp, meneruskannya ke `shion-api`, dan menyediakan HTTP API untuk pengiriman pesan keluar.
 
 | File | Fungsi |
 | :--- | :--- |
-| `services/wa-gateway/package.json` | Daftar dependensi Node.js (`@whiskeysockets/baileys`, `express`, `axios`, `pino`, `qrcode-terminal`). |
-| `services/wa-gateway/src/index.js` | Server Express & koneksi socket Baileys (`useMultiFileAuthState`), filter pesan kosong/newsletter/broadcast, forwarding ke `shion-api` (`/webhook/message`), endpoint `/healthz`, `/readyz`, `/send`, `/send-document`, `/groups`, dan *graceful shutdown* (`SIGTERM`/`SIGINT`). |
-| `services/wa-gateway/src/send_queue.js` | Antrean pengiriman pesan serial dengan *retry* otomatis hingga 3x, normalisasi JID (`@c.us` → `@s.whatsapp.net`), dan proteksi pemblokiran `status@broadcast`. |
-| `services/wa-gateway/Dockerfile` | Dockerfile multi-stage (`node:22-alpine`) berjalan sebagai user non-root `node` (UID 1000). |
-| `services/wa-gateway/.dockerignore` | Mengecualikan `node_modules`, sesi lokal, dan `.env` saat build image. |
+| `app/wa-gateway/package.json` | Daftar dependensi Node.js (`@whiskeysockets/baileys`, `express`, `axios`, `pino`, `qrcode-terminal`). |
+| `app/wa-gateway/src/index.js` | Server Express & koneksi socket Baileys (`useMultiFileAuthState`), filter pesan kosong/newsletter/broadcast, forwarding ke `shion-api` (`/webhook/message`), endpoint `/healthz`, `/readyz`, `/send`, `/send-document`, `/groups`, dan *graceful shutdown* (`SIGTERM`/`SIGINT`). |
+| `app/wa-gateway/src/send_queue.js` | Antrean pengiriman pesan serial dengan *retry* otomatis hingga 3x, normalisasi JID (`@c.us` → `@s.whatsapp.net`), dan proteksi pemblokiran `status@broadcast`. |
+| `app/wa-gateway/Dockerfile` | Dockerfile multi-stage (`node:22-alpine`) berjalan sebagai user non-root `node` (UID 1000). |
+| `app/wa-gateway/.dockerignore` | Mengecualikan `node_modules`, sesi lokal, dan `.env` saat build image. |
 
-### 3.2 `services/shion-api/`
+### 3.2 `app/shion-api/`
 **Fungsi:** Otak/orkestrator utama berbasis Python FastAPI. Menangani routing intent, sesi CKAI *stateful* & kalkulator skor deterministik, validasi JSON LLM (1x retry), operasi database PostgreSQL, ekspor Excel & `.ics`, penjadwal otomatis (`APScheduler`), dan metrik Prometheus.
 
 | File | Fungsi |
 | :--- | :--- |
-| `services/shion-api/requirements.txt` | Daftar dependensi Python (`fastapi`, `uvicorn`, `httpx`, `psycopg[binary,pool]`, `apscheduler`, `prometheus-client`, `pydantic`, `openpyxl`, `python-dateutil`). |
-| `services/shion-api/app/__init__.py` | Penanda package Python `app`. |
-| `services/shion-api/app/config.py` | Membaca seluruh konfigurasi dari environment variables (`DATABASE_URL`, `INTENT_SERVICE_URL`, `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_NUM_THREAD`, `OLLAMA_TEMPERATURE`, `OLLAMA_MAX_TOKENS`, `OLLAMA_TIMEOUT`, `WA_GATEWAY_URL`). |
-| `services/shion-api/app/db.py` | Pool koneksi async PostgreSQL (`psycopg_pool`), pengecekan `/readyz`, helper role (`admin`, `dosen`, `admin_angkatan`, `pj`), query CRUD `kelas`/`jadwal`/`tugas`, `chat_history`, serta manajemen state `ckai_sessions`. |
-| `services/shion-api/app/ckai.py` | **Kalkulator CKAI deterministik** (`0.0–10.0`): mengekstrak skala kesulitan (`0–10`), menghitung bobot kata kunci ketergantungan AI vs kerja mandiri, menentukan kategori (`Rendah (Mandiri)`, `Sedang (Kolaboratif)`, `Tinggi (Perlu Pendampingan)`), dan menyusun header hasil penilaian. |
-| `services/shion-api/app/llm_client.py` | Klien HTTP ke Ollama (`qwen2.5:3b`) dengan parameter anti-repetisi (`repeat_penalty`, `stop`), ekstraksi entitas JSON akademik bervalidasi Pydantic + **1x retry otomatis**, pembangkitan *Analisis Singkat* & *Scaffolding* CKAI, serta persona chat SHION. |
-| `services/shion-api/app/akademik.py` | Logika bisnis akademik: parser tenggat bahasa Indonesia, perintah cepat (`menu`, `admin`, `set kelas`, `unset kelas`, `daftar/info tugas`, `rekap absensi`), generator rekap Excel `.xlsx` (`openpyxl`), dan generator kalender `.ics`. |
-| `services/shion-api/app/scheduler.py` | Job berkala `APScheduler` (WIB): reminder tugas bertingkat (3 hari hingga 30 menit sebelum deadline) + auto-delete tugas lewat deadline, reminder kuliah 30 menit sebelum mulai, dan konfirmasi dosen pukul `06:30 WIB`. |
-| `services/shion-api/app/metrics.py` | Definisi metrik `prometheus-client`: `shion_requests_total`, `shion_request_duration_seconds`, `shion_errors_total`, `shion_llm_json_attempts_total`, `shion_llm_json_valid_ratio`, `shion_llm_latency_seconds`, dan `shion_llm_tokens_per_second`. |
-| `services/shion-api/app/main.py` | Entry point FastAPI: `POST /webhook/message` (cek sesi CKAI aktif dulu sebelum `intent-service`), `GET /calendar/all.ics`, `GET /calendar/{kelas_id}.ics`, `GET /healthz`, `GET /readyz`, `GET /metrics`, serta *graceful shutdown* (`SIGTERM`/`SIGINT`). |
-| `services/shion-api/Dockerfile` | Dockerfile multi-stage (`python:3.11-slim`) berjalan sebagai user non-root `appuser` (UID 1000). |
-| `services/shion-api/.dockerignore` | Mengecualikan `__pycache__`, `.venv`, dan `.env` saat build image. |
+| `app/shion-api/requirements.txt` | Daftar dependensi Python (`fastapi`, `uvicorn`, `httpx`, `psycopg[binary,pool]`, `apscheduler`, `prometheus-client`, `pydantic`, `openpyxl`, `python-dateutil`). |
+| `app/shion-api/app/__init__.py` | Penanda package Python `app`. |
+| `app/shion-api/app/config.py` | Membaca seluruh konfigurasi dari environment variables (`DATABASE_URL`, `INTENT_SERVICE_URL`, `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_NUM_THREAD`, `OLLAMA_TEMPERATURE`, `OLLAMA_MAX_TOKENS`, `OLLAMA_TIMEOUT`, `WA_GATEWAY_URL`). |
+| `app/shion-api/app/db.py` | Pool koneksi async PostgreSQL (`psycopg_pool`), pengecekan `/readyz`, helper role (`admin`, `dosen`, `admin_angkatan`, `pj`), query CRUD `kelas`/`jadwal`/`tugas`, `chat_history`, serta manajemen state `ckai_sessions`. |
+| `app/shion-api/app/ckai.py` | **Kalkulator CKAI deterministik** (`0.0–10.0`): mengekstrak skala kesulitan (`0–10`), menghitung bobot kata kunci ketergantungan AI vs kerja mandiri, menentukan kategori (`Rendah (Mandiri)`, `Sedang (Kolaboratif)`, `Tinggi (Perlu Pendampingan)`), dan menyusun header hasil penilaian. |
+| `app/shion-api/app/llm_client.py` | Klien HTTP ke Ollama (`qwen2.5:3b`) dengan parameter anti-repetisi (`repeat_penalty`, `stop`), ekstraksi entitas JSON akademik bervalidasi Pydantic + **1x retry otomatis**, pembangkitan *Analisis Singkat* & *Scaffolding* CKAI, serta persona chat SHION. |
+| `app/shion-api/app/akademik.py` | Logika bisnis akademik: parser tenggat bahasa Indonesia, perintah cepat (`menu`, `admin`, `set kelas`, `unset kelas`, `daftar/info tugas`, `rekap absensi`), generator rekap Excel `.xlsx` (`openpyxl`), dan generator kalender `.ics`. |
+| `app/shion-api/app/scheduler.py` | Job berkala `APScheduler` (WIB): reminder tugas bertingkat (3 hari hingga 30 menit sebelum deadline) + auto-delete tugas lewat deadline, reminder kuliah 30 menit sebelum mulai, dan konfirmasi dosen pukul `06:30 WIB`. |
+| `app/shion-api/app/metrics.py` | Definisi metrik `prometheus-client`: `shion_requests_total`, `shion_request_duration_seconds`, `shion_errors_total`, `shion_llm_json_attempts_total`, `shion_llm_json_valid_ratio`, `shion_llm_latency_seconds`, dan `shion_llm_tokens_per_second`. |
+| `app/shion-api/app/main.py` | Entry point FastAPI: `POST /webhook/message` (cek sesi CKAI aktif dulu sebelum `intent-service`), `GET /calendar/all.ics`, `GET /calendar/{kelas_id}.ics`, `GET /healthz`, `GET /readyz`, `GET /metrics`, serta *graceful shutdown* (`SIGTERM`/`SIGINT`). |
+| `app/shion-api/Dockerfile` | Dockerfile multi-stage (`python:3.11-slim`) berjalan sebagai user non-root `appuser` (UID 1000). |
+| `app/shion-api/.dockerignore` | Mengecualikan `__pycache__`, `.venv`, dan `.env` saat build image. |
 
-### 3.3 `services/intent-service/`
+### 3.3 `app/intent-service/`
 **Fungsi:** Microservice klasifikasi intent berbasis embedding `intfloat/multilingual-e5-small` + `scikit-learn` Logistic Regression.
 
 | File | Fungsi |
 | :--- | :--- |
-| `services/intent-service/requirements.txt` | Dependensi Python (`fastapi`, `uvicorn`, `sentence-transformers`, `scikit-learn`, `joblib`, `prometheus-client`, `mlflow`, `pydantic`, `numpy`). |
-| `services/intent-service/train.py` | Script training classifier intent dari `data/dataset_wa.jsonl` (dengan prefix `"query: "` e5), evaluasi akurasi & macro-F1, penyimpanan artefak `.joblib`, dan logging ke MLflow (dengan fallback lokal). |
-| `services/intent-service/app.py` | API FastAPI untuk `POST /predict`, `GET /healthz`, `GET /readyz` (cek model & classifier di memori), `GET /metrics`, *auto-train* jika artefak belum ada, dan *graceful shutdown*. |
-| `services/intent-service/Dockerfile` | Dockerfile multi-stage (`python:3.11-slim`) yang memasang **PyTorch CPU-only** sebelum `sentence-transformers` dan berjalan sebagai user non-root `appuser` (UID 1000). |
-| `services/intent-service/.dockerignore` | Mengecualikan cache model lokal, artefak sementara, dan `mlruns/` saat build. |
+| `app/intent-service/requirements.txt` | Dependensi Python (`fastapi`, `uvicorn`, `sentence-transformers`, `scikit-learn`, `joblib`, `prometheus-client`, `mlflow`, `pydantic`, `numpy`). |
+| `model/train.py` | Training classifier dari `model/data/dataset_wa.jsonl`, validasi internal, penyimpanan artefak `.joblib`, dan logging MLflow. |
+| `app/intent-service/app.py` | API FastAPI untuk `POST /predict`, `GET /healthz`, `GET /readyz` (cek model & classifier di memori), `GET /metrics`, *auto-train* jika artefak belum ada, dan *graceful shutdown*. |
+| `app/intent-service/Dockerfile` | Dockerfile multi-stage (`python:3.11-slim`) yang memasang **PyTorch CPU-only** sebelum `sentence-transformers` dan berjalan sebagai user non-root `appuser` (UID 1000). |
+| `app/intent-service/.dockerignore` | Mengecualikan cache model lokal, artefak sementara, dan `mlruns/` saat build. |
 
-### 3.4 `services/llm-service/`
+### 3.4 `app/llm-service/`
 **Fungsi:** Konfigurasi & utilitas untuk server LLM lokal **Ollama** (`qwen2.5:3b` `Q4_K_M`, fallback `qwen2.5:0.5b`).
 
 | File | Fungsi |
 | :--- | :--- |
-| `services/llm-service/Modelfile` | Template konfigurasi model Ollama (`FROM qwen2.5:3b`, parameter konteks & system prompt). |
-| `services/llm-service/init_model.sh` | Script inisialisasi untuk menarik `qwen2.5:3b` ke volume `/root/.ollama` dengan fallback otomatis ke `qwen2.5:0.5b`. |
-| `services/llm-service/get_model_digest.py` | Helper Python untuk membaca tag, ukuran, kuantisasi, dan **digest SHA256** model aktif dari Ollama `/api/tags`. |
-| `services/llm-service/README.md` | Dokumentasi environment variable inferensi (`OLLAMA_NUM_THREAD`, `OLLAMA_TEMPERATURE`, `OLLAMA_MAX_TOKENS`) dan cara inisialisasi model. |
+| `app/llm-service/Modelfile` | Template konfigurasi model Ollama (`FROM qwen2.5:3b`, parameter konteks & system prompt). |
+| `app/llm-service/init_model.sh` | Script inisialisasi untuk menarik `qwen2.5:3b` ke volume `/root/.ollama` dengan fallback otomatis ke `qwen2.5:0.5b`. |
+| `app/llm-service/get_model_digest.py` | Helper Python untuk membaca tag, ukuran, kuantisasi, dan **digest SHA256** model aktif dari Ollama `/api/tags`. |
+| `app/llm-service/README.md` | Dokumentasi environment variable inferensi (`OLLAMA_NUM_THREAD`, `OLLAMA_TEMPERATURE`, `OLLAMA_MAX_TOKENS`) dan cara inisialisasi model. |
 
-### 3.5 `services/chat-simulator/`
+### 3.5 `app/chat-simulator/`
 **Fungsi:** Web UI cadangan demonstrasi (tampilan mirip WhatsApp) yang menembak endpoint `POST /webhook/message` milik `shion-api`.
 
 | File | Fungsi |
 | :--- | :--- |
-| `services/chat-simulator/requirements.txt` | Dependensi Python (`fastapi`, `uvicorn`, `httpx`, `pydantic`). |
-| `services/chat-simulator/app.py` | Backend FastAPI yang menyajikan halaman web, proxy `POST /api/chat` ke `shion-api`, proxy unduh kalender `GET /api/calendar`, serta probe `/healthz` dan `/readyz`. |
-| `services/chat-simulator/static/index.html` | Antarmuka chat WhatsApp lengkap dengan badge metadata (`intent`, `confidence`, `CKAI`, `latency_ms`), 4 tombol *quick test* intent, dan tombol unduh `.ics`. |
-| `services/chat-simulator/Dockerfile` | Dockerfile multi-stage (`python:3.11-slim`) berjalan sebagai user non-root `appuser` (UID 1000). |
+| `app/chat-simulator/requirements.txt` | Dependensi Python (`fastapi`, `uvicorn`, `httpx`, `pydantic`). |
+| `app/chat-simulator/app.py` | Backend FastAPI yang menyajikan halaman web, proxy `POST /api/chat` ke `shion-api`, proxy unduh kalender `GET /api/calendar`, serta probe `/healthz` dan `/readyz`. |
+| `app/chat-simulator/static/index.html` | Antarmuka chat WhatsApp lengkap dengan badge metadata (`intent`, `confidence`, `CKAI`, `latency_ms`), 4 tombol *quick test* intent, dan tombol unduh `.ics`. |
+| `app/chat-simulator/Dockerfile` | Dockerfile multi-stage (`python:3.11-slim`) berjalan sebagai user non-root `appuser` (UID 1000). |
 
 ---
 
@@ -107,8 +107,10 @@ Berisi konfigurasi utama proyek, orkestrasi lokal Docker Compose, otomatisasi pe
 
 ---
 
-## 5. Folder `data/`
-**Fungsi:** Penyimpanan dataset pesan WhatsApp yang sudah dianonimkan dan siap di-versioning menggunakan DVC.
+## 5. Folder `model/` & `docker/`
+**Fungsi:**
+- `model/data/` menyimpan dataset pesan WA teranonimkan (`dataset_wa.jsonl`) dan panduan versioning DVC (`README.md`).
+- `docker/` menyimpan 4 Dockerfile multi-stage non-root (`wa-gateway.Dockerfile`, `shion-api.Dockerfile`, `intent-service.Dockerfile`, `chat-simulator.Dockerfile`).
 
 | File | Fungsi |
 | :--- | :--- |
@@ -117,20 +119,20 @@ Berisi konfigurasi utama proyek, orkestrasi lokal Docker Compose, otomatisasi pe
 
 ---
 
-## 6. Folder `scripts/`
-**Fungsi:** Kumpulan skrip pengujian evaluasi model AI dan pengujian beban (*load testing*) untuk eksperimen resource.
+## 6. Folder `mlops/`
+**Fungsi:** Kumpulan skrip MLOps untuk evaluasi model AI (logging ke MLflow) dan pengujian beban (*load testing*) untuk eksperimen resource.
 
-### 6.1 `scripts/eval/`
+### 6.1 `mlops/eval/`
 | File | Fungsi |
 | :--- | :--- |
-| `scripts/eval/requirements.txt` | Dependensi Python untuk menjalankan evaluasi (`httpx`, `mlflow`, `scikit-learn`, `numpy`, `pydantic`). |
-| `scripts/eval/evaluate.py` | Mengevaluasi akurasi & macro-F1 intent, validitas JSON LLM (1x retry), F1 tingkat field (`mata_kuliah`, `judul_tugas`), exact match `tenggat`, latency avg/p95, tokens/sec, mengambil digest SHA256 Ollama, lalu mencatat semua hasil & artefak error ke MLflow. |
+| `mlops/eval/requirements.txt` | Dependensi Python untuk menjalankan evaluasi (`httpx`, `mlflow`, `scikit-learn`, `numpy`, `pydantic`). |
+| `model/evaluate.py` | Menguji model pada data uji sintetis, lalu mencatat metrik, SHA-256 data uji, digest Ollama, dan artefak hasil ke MLflow. |
 
-### 6.2 `scripts/loadtest/`
+### 6.2 Folder `experiments/`
 | File | Fungsi |
 | :--- | :--- |
-| `scripts/loadtest/k6_shion.js` | Script `k6` untuk mengirim campuran pesan WA realistis ke `shion-api` (mendukung `VUS`, `DURATION`, mode `SMOKE=true`) dan mengekspor ringkasan `p50`, `p95`, `p99`, RPS, dan *error rate*. |
-| `scripts/loadtest/run_experiments.py` | Runner Python lintas-OS untuk menjalankan `k6_shion.js` sebanyak **3x pengulangan** per skenario VU (`1, 5, 10`) dan menggabungkan hasil ke CSV & JSON. |
+| `experiments/k6_shion.js` | Script `k6` untuk mengirim campuran pesan WA realistis ke `shion-api` (mendukung `VUS`, `DURATION`, mode `SMOKE=true`) dan mengekspor ringkasan `p50`, `p95`, `p99`, RPS, dan *error rate*. |
+| `experiments/run_experiments.py` | Runner Python lintas-OS untuk menjalankan `k6_shion.js` sebanyak **3x pengulangan** per skenario VU (`1, 5, 10`) dan menggabungkan hasil ke CSV & JSON (`experiments/results/`). |
 
 ---
 
@@ -162,11 +164,10 @@ Berisi konfigurasi utama proyek, orkestrasi lokal Docker Compose, otomatisasi pe
 ### 7.3 `k8s/hpa/` & `k8s/scenarios/`
 | File | Fungsi |
 | :--- | :--- |
-| `k8s/hpa/hpa.yaml` | `HorizontalPodAutoscaler` (`autoscaling/v2`, `minReplicas: 1`, `maxReplicas: 3`, target CPU 70%) untuk `shion-api`, `intent-service`, dan `llm-service`. |
+| `k8s/hpa/hpa.yaml` | HPA untuk `intent-service` (1–3 replika, target CPU 70%). |
 | `k8s/scenarios/scenario-1-tight.yaml` | Patch **Skenario 1 (Ketat, tanpa HPA)**: `llm-service` CPU `500m`/`1`, Mem `1.5Gi`/`2Gi` (QoS *Burstable*). |
-| `k8s/scenarios/scenario-2-profiling.yaml` | Patch **Skenario 2 (Hasil Profiling, tanpa HPA)**: `llm-service` CPU `2`/`2`, Mem `2.5Gi`/`3Gi`. |
-| `k8s/scenarios/scenario-3-loose-hpa.yaml` | Patch **Skenario 3 (Longgar + HPA)**: `llm-service` CPU `4`/`4`, Mem `4Gi`/`4Gi` (QoS *Guaranteed*). |
-| `k8s/scenarios/scenario-2-hpa-llm.yaml` | Variasi HPA `llm-service` (1–3 replika) pada Skenario 2 untuk mengukur jeda *scale-up*. |
+| `k8s/scenarios/scenario-2-profiling.yaml` | Patch pembanding untuk Skenario 2. Sesuaikan batas resource dengan hasil profiling. |
+| `k8s/scenarios/scenario-3-loose-hpa.yaml` | Patch Skenario 3 untuk Ollama dengan CPU `4`/`4` dan memori `4Gi`/`4Gi`. HPA classifier dikendalikan secara terpisah. |
 
 ### 7.4 `k8s/monitoring/`
 | File | Fungsi |

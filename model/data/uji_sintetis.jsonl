@@ -1,0 +1,16 @@
+{"id":"sintetis_01","text":"Catat dong tugas Statistik: matriks korelasi. Batasnya Kamis pukul 14.30.","intent":"tambah_tugas","entities":{"mata_kuliah":"Statistik","judul_tugas":"matriks korelasi","tenggat":"Kamis pukul 14.30"}}
+{"id":"sintetis_02","text":"Masukin laporan uji sensor buat mata kuliah IoT. Dikumpul tanggal 8 Januari jam 10 pagi.","intent":"tambah_tugas","entities":{"mata_kuliah":"IoT","judul_tugas":"laporan uji sensor","tenggat":"tanggal 8 Januari jam 10 pagi"}}
+{"id":"sintetis_03","text":"Boleh catatin poster enkripsi untuk Keamanan Komputer? Deadline 12 Februari.","intent":"tambah_tugas","entities":{"mata_kuliah":"Keamanan Komputer","judul_tugas":"poster enkripsi","tenggat":"12 Februari"}}
+{"id":"sintetis_04","text":"Pengingat tugas presentasi antarmuka matkul HCI, paling telat Senin jam 7 malam ya.","intent":"tambah_tugas","entities":{"mata_kuliah":"HCI","judul_tugas":"presentasi antarmuka","tenggat":"Senin jam 7 malam"}}
+{"id":"sintetis_05","text":"Hari Rabu kelas Statistik pindah ruangan apa cekin dong?","intent":"tanya_jadwal","entities":{"mata_kuliah":"Statistik","hari":"Rabu"}}
+{"id":"sintetis_06","text":"Ada slot kelas IoT hari Sabtu nggak? Kalau ada mulai jam berapa?","intent":"tanya_jadwal","entities":{"mata_kuliah":"IoT","hari":"Sabtu"}}
+{"id":"sintetis_07","text":"Minta info ruang kuliah HCI buat kelas sore Jumat.","intent":"tanya_jadwal","entities":{"mata_kuliah":"HCI","hari":"Jumat"}}
+{"id":"sintetis_08","text":"Bisa cariin jadwal Keamanan Komputer hari Selasa? Gue lupa jamnya.","intent":"tanya_jadwal","entities":{"mata_kuliah":"Keamanan Komputer","hari":"Selasa"}}
+{"id":"sintetis_09","text":"Kasih satu pertanyaan pemandu supaya aku bisa bedain mutex sama semaphore sendiri.","intent":"minta_bantuan_belajar"}
+{"id":"sintetis_10","text":"Aku bingung mulai baca trace page fault. Bisa kasih petunjuk bertahap?","intent":"minta_bantuan_belajar"}
+{"id":"sintetis_11","text":"Tolong cek apakah aku terlalu sering pakai AI waktu merangkum jurnal untuk presentasi.","intent":"minta_bantuan_belajar"}
+{"id":"sintetis_12","text":"Bantu aku memahami starvation pakai contoh sederhana, sisakan kesimpulannya buat aku.","intent":"minta_bantuan_belajar"}
+{"id":"sintetis_13","text":"Wah udah sore aja, semoga hari lu lancar!","intent":"obrolan_lain"}
+{"id":"sintetis_14","text":"Pagi! Gue cuma mampir nyapa.","intent":"obrolan_lain"}
+{"id":"sintetis_15","text":"Terima kasih, sampai ketemu besok.","intent":"obrolan_lain"}
+{"id":"sintetis_16","text":"Ngomong-ngomong kamu biasanya dipanggil apa nih?","intent":"obrolan_lain"}

@@ -5,6 +5,8 @@ metadata:
   namespace: shion-akademik
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: llm-service
@@ -15,13 +17,23 @@ spec:
     spec:
       containers:
         - name: llm-service
-          image: ollama/ollama:latest
+          image: ghcr.io/pyro25-yl/shion-llm-service:latest
           ports:
             - containerPort: 11434
               name: http
           env:
             - name: OLLAMA_KEEP_ALIVE
               value: "24h"
+            - name: OLLAMA_MODEL
+              valueFrom:
+                configMapKeyRef:
+                  name: shion-config
+                  key: OLLAMA_MODEL
+            - name: OLLAMA_FALLBACK_MODEL
+              valueFrom:
+                configMapKeyRef:
+                  name: shion-config
+                  key: OLLAMA_FALLBACK_MODEL
             - name: OLLAMA_NUM_THREAD
               valueFrom:
                 configMapKeyRef:
@@ -29,7 +41,7 @@ spec:
                   key: OLLAMA_NUM_THREAD
           volumeMounts:
             - name: llm-models
-              mountPath: /root/.ollama
+              mountPath: /var/lib/ollama
           resources:
             requests:
               cpu: "2"
@@ -41,7 +53,7 @@ spec:
             httpGet:
               path: /api/tags
               port: 11434
-            failureThreshold: 30
+            failureThreshold: 90
             periodSeconds: 10
           livenessProbe:
             httpGet:
@@ -49,10 +61,15 @@ spec:
               port: 11434
             periodSeconds: 15
           readinessProbe:
-            httpGet:
-              path: /api/tags
-              port: 11434
+            exec:
+              command: ["/usr/local/bin/init_model.sh", "--ready"]
             periodSeconds: 10
+            timeoutSeconds: 5
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
       volumes:
         - name: llm-models
           persistentVolumeClaim:

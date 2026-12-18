@@ -1,4 +1,4 @@
-# Skenario 3: Resource Longgar + HPA -> QoS Class: Guaranteed (requests == limits)
+# Skenario 3: resource longgar untuk Ollama. HPA ditangani terpisah pada intent-service.
 # Apply: kubectl -n shion-akademik patch deployment llm-service --patch-file k8s/scenarios/scenario-3-loose-hpa.yaml
 #        kubectl apply -f k8s/hpa/hpa.yaml
 apiVersion: apps/v1

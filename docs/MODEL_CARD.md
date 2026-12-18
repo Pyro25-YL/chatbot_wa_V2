@@ -3,8 +3,8 @@
 ## 1. Large Language Model (`llm-service`)
 - **Nama Model:** `Qwen2.5-3B-Instruct` (`qwen2.5:3b`, 3.1B parameter, kuantisasi `Q4_K_M`)
 - **Fallback Ringan:** `Qwen2.5-0.5B` (`qwen2.5:0.5b`)
-- **Sumber:** Hugging Face / Ollama Library (`ollama/ollama`)
-- **Lisensi:** Apache License 2.0
+- **Sumber:** [Qwen2.5-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct) dan [build Q4_K_M di Ollama Library](https://ollama.com/library/qwen2.5%3A3b-instruct-q4_K_M)
+- **Lisensi bobot 3B:** [Qwen Research License Agreement](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE)
 - **Kuantisasi:** `Q4_K_M` (4-bit, ukuran bobot ~1.93 GB)
 - **Catatan Perubahan dari Proposal:** Ditingkatkan dari `Qwen2.5-1.5B-Instruct` ke `Qwen2.5-3B` (`Q4_K_M`, ~1.93 GB) berdasarkan uji coba langsung di WhatsApp untuk meningkatkan konsistensi Bahasa Indonesia, kepatuhan skema JSON, dan kualitas *scaffolding* CKAI, sembari tetap muat dijalankan di CPU lokal (< 2 GB bobot).
 - **Fungsi di Sistem:**
@@ -22,7 +22,7 @@
 
 ## 2. Embedding & Intent Classifier (`intent-service`)
 - **Embedding Model:** `intfloat/multilingual-e5-small` (~118M parameter)
-- **Sumber:** Hugging Face (`intfloat/multilingual-e5-small`)
+- **Sumber:** [`intfloat/multilingual-e5-small` di Hugging Face](https://huggingface.co/intfloat/multilingual-e5-small)
 - **Lisensi:** MIT License
 - **Classifier:** `scikit-learn` `LogisticRegression` (`max_iter=1000`, `C=2.0`, `class_weight="balanced"`)
 - **Konvensi Input:** Setiap pesan wajib diberi prefix `"query: "` sebelum di-encode.

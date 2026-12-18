@@ -27,24 +27,24 @@ jobs:
       - name: Validate Python syntax
         run: |
           python -m py_compile \
-            services/shion-api/app/*.py \
-            services/intent-service/*.py \
-            services/chat-simulator/app.py \
-            services/llm-service/get_model_digest.py \
-            scripts/eval/evaluate.py \
-            scripts/loadtest/run_experiments.py
+            app/shion-api/app/*.py \
+            app/intent-service/*.py \
+            app/chat-simulator/app.py \
+            app/llm-service/get_model_digest.py \
+            model/train.py model/evaluate.py \
+            experiments/run_experiments.py
 
       - name: Validate Node.js syntax (wa-gateway)
         run: |
-          node -c services/wa-gateway/src/index.js
-          node -c services/wa-gateway/src/send_queue.js
+          node -c app/wa-gateway/src/index.js
+          node -c app/wa-gateway/src/send_queue.js
 
       - name: Validate Docker Compose & Kubernetes YAML
         run: |
           pip install pyyaml
           python -c "
           import glob, yaml
-          files = ['docker-compose.yml'] + glob.glob('k8s/**/*.yaml', recursive=True)
+          files = ['docker-compose.yml', 'docker/compose.yaml'] + glob.glob('k8s/**/*.yaml', recursive=True)
           for f in files:
               with open(f, 'r', encoding='utf-8') as fh:
                   list(yaml.safe_load_all(fh))
@@ -61,9 +61,19 @@ jobs:
           - wa-gateway
           - shion-api
           - chat-simulator
+          - intent-service
+          - postgres
+          - mlflow
+          - llm-service
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Build ${{ matrix.service }} image
-        run: docker build -t shion-${{ matrix.service }}:ci ./services/${{ matrix.service }}
+        run: |
+          service="${{ matrix.service }}"
+          case "$service" in
+            wa-gateway|shion-api|chat-simulator) context="./app/$service" ;;
+            *) context=. ;;
+          esac
+          docker build -f "docker/$service.Dockerfile" -t "shion-$service:ci" "$context"

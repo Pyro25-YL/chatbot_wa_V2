@@ -1,0 +1,16 @@
+**
+!app/
+!app/intent-service/
+!app/intent-service/app.py
+!app/intent-service/requirements.txt
+!app/llm-service/
+!app/llm-service/init_model.sh
+!db/
+!db/00_create_databases.sql
+!db/01_schema.sql
+!docker/
+!docker/*.sh
+!model/
+!model/train.py
+!model/data/
+!model/data/dataset_wa.jsonl

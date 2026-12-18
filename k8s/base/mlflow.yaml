@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: mlflow
-          image: ghcr.io/mlflow/mlflow:v2.16.2
+          image: ghcr.io/pyro25-yl/shion-mlflow:latest
           ports:
             - containerPort: 5000
               name: http
@@ -26,13 +26,12 @@ spec:
                   name: shion-secret
                   key: MLFLOW_BACKEND_URI
           command:
-            - sh
-            - -c
-            - >
-              pip install --no-cache-dir psycopg2-binary &&
-              mlflow server --host 0.0.0.0 --port 5000
-              --backend-store-uri "$MLFLOW_BACKEND_URI"
-              --default-artifact-root /mlflow/artifacts
+            - mlflow
+            - server
+            - --host=0.0.0.0
+            - --port=5000
+            - --backend-store-uri=$(MLFLOW_BACKEND_URI)
+            - --artifacts-destination=/mlflow/artifacts
           volumeMounts:
             - name: mlflow-artifacts
               mountPath: /mlflow/artifacts
@@ -55,6 +54,11 @@ spec:
               port: 5000
             initialDelaySeconds: 20
             periodSeconds: 10
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
       volumes:
         - name: mlflow-artifacts
           persistentVolumeClaim:

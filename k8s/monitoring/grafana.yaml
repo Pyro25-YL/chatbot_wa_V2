@@ -51,7 +51,8 @@ data:
           "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
           "targets": [
             { "expr": "sum(rate(shion_requests_total[1m])) by (intent)", "legendFormat": "shion-api {{intent}}" },
-            { "expr": "sum(rate(intent_requests_total[1m]))", "legendFormat": "intent-service" }
+            { "expr": "sum(rate(intent_requests_total[1m]))", "legendFormat": "intent-service" },
+            { "expr": "sum(rate(shion_llm_requests_total[1m])) by (model)", "legendFormat": "Ollama {{model}}" }
           ]
         },
         {
@@ -62,7 +63,9 @@ data:
           "targets": [
             { "expr": "histogram_quantile(0.50, sum(rate(shion_request_duration_seconds_bucket[1m])) by (le))", "legendFormat": "p50" },
             { "expr": "histogram_quantile(0.95, sum(rate(shion_request_duration_seconds_bucket[1m])) by (le))", "legendFormat": "p95" },
-            { "expr": "histogram_quantile(0.99, sum(rate(shion_request_duration_seconds_bucket[1m])) by (le))", "legendFormat": "p99" }
+            { "expr": "histogram_quantile(0.99, sum(rate(shion_request_duration_seconds_bucket[1m])) by (le))", "legendFormat": "p99" },
+            { "expr": "histogram_quantile(0.95, sum(rate(intent_request_duration_seconds_bucket[1m])) by (le))", "legendFormat": "intent p95" },
+            { "expr": "histogram_quantile(0.95, sum(rate(shion_llm_latency_seconds_bucket[1m])) by (le))", "legendFormat": "Ollama p95" }
           ]
         },
         {
@@ -71,7 +74,9 @@ data:
           "type": "timeseries",
           "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
           "targets": [
-            { "expr": "sum(rate(shion_errors_total[1m]))", "legendFormat": "errors/s" },
+            { "expr": "sum(rate(shion_requests_total{status=~\"5..\"}[1m])) / sum(rate(shion_requests_total[1m]))", "legendFormat": "API error ratio" },
+            { "expr": "sum(rate(intent_requests_total{status=~\"5..\"}[1m])) / sum(rate(intent_requests_total[1m]))", "legendFormat": "intent error ratio" },
+            { "expr": "sum(rate(shion_llm_requests_total{outcome=\"error\"}[1m])) / sum(rate(shion_llm_requests_total[1m]))", "legendFormat": "Ollama error ratio" },
             { "expr": "shion_llm_json_valid_ratio", "legendFormat": "json_valid_ratio" }
           ]
         },

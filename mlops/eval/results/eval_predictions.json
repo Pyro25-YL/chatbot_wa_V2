@@ -1,0 +1,145 @@
+{
+  "parameters": {
+    "prompt_version": "v2.0",
+    "dataset_path": "H:\\laragon\\www\\bot_kampus_wa\\model\\data\\uji_sintetis.jsonl",
+    "dataset_sha256": "50a89dea55fc76eb4a6db0fb2476dbae37951b928e307f903e67029c845c2c76",
+    "eval_samples": 16,
+    "ollama_num_thread": 4,
+    "ollama_temperature": 0.2,
+    "model_tag": "qwen2.5:3b",
+    "model_digest_sha256": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "quantization": "Q4_K_M",
+    "parameter_size": "3.1B"
+  },
+  "metrics": {
+    "intent_accuracy": 0.75,
+    "intent_macro_f1": 0.7446,
+    "intent_latency_avg_ms": 490.31,
+    "intent_latency_p95_ms": 635.28,
+    "llm_json_validity_rate": 0.0,
+    "llm_latency_avg_s": 360.019,
+    "llm_latency_p95_s": 360.032
+  },
+  "predictions": [
+    {
+      "id": "sintetis_01",
+      "text": "Catat dong tugas Statistik: matriks korelasi. Batasnya Kamis pukul 14.30.",
+      "gold_intent": "tambah_tugas",
+      "pred_intent": "tambah_tugas",
+      "intent_correct": true,
+      "json_valid": false
+    },
+    {
+      "id": "sintetis_02",
+      "text": "Masukin laporan uji sensor buat mata kuliah IoT. Dikumpul tanggal 8 Januari jam 10 pagi.",
+      "gold_intent": "tambah_tugas",
+      "pred_intent": "tambah_tugas",
+      "intent_correct": true,
+      "json_valid": false
+    },
+    {
+      "id": "sintetis_03",
+      "text": "Boleh catatin poster enkripsi untuk Keamanan Komputer? Deadline 12 Februari.",
+      "gold_intent": "tambah_tugas",
+      "pred_intent": "minta_bantuan_belajar",
+      "intent_correct": false,
+      "json_valid": false
+    },
+    {
+      "id": "sintetis_04",
+      "text": "Pengingat tugas presentasi antarmuka matkul HCI, paling telat Senin jam 7 malam ya.",
+      "gold_intent": "tambah_tugas",
+      "pred_intent": "tambah_tugas",
+      "intent_correct": true,
+      "json_valid": false
+    },
+    {
+      "id": "sintetis_05",
+      "text": "Hari Rabu kelas Statistik pindah ruangan apa cekin dong?",
+      "gold_intent": "tanya_jadwal",
+      "pred_intent": "tanya_jadwal",
+      "intent_correct": true,
+      "json_valid": false
+    },
+    {
+      "id": "sintetis_06",
+      "text": "Ada slot kelas IoT hari Sabtu nggak? Kalau ada mulai jam berapa?",
+      "gold_intent": "tanya_jadwal",
+      "pred_intent": "tanya_jadwal",
+      "intent_correct": true,
+      "json_valid": false
+    },
+    {
+      "id": "sintetis_07",
+      "text": "Minta info ruang kuliah HCI buat kelas sore Jumat.",
+      "gold_intent": "tanya_jadwal",
+      "pred_intent": "tambah_tugas",
+      "intent_correct": false,
+      "json_valid": false
+    },
+    {
+      "id": "sintetis_08",
+      "text": "Bisa cariin jadwal Keamanan Komputer hari Selasa? Gue lupa jamnya.",
+      "gold_intent": "tanya_jadwal",
+      "pred_intent": "tanya_jadwal",
+      "intent_correct": true,
+      "json_valid": false
+    },
+    {
+      "id": "sintetis_09",
+      "text": "Kasih satu pertanyaan pemandu supaya aku bisa bedain mutex sama semaphore sendiri.",
+      "gold_intent": "minta_bantuan_belajar",
+      "pred_intent": "obrolan_lain",
+      "intent_correct": false
+    },
+    {
+      "id": "sintetis_10",
+      "text": "Aku bingung mulai baca trace page fault. Bisa kasih petunjuk bertahap?",
+      "gold_intent": "minta_bantuan_belajar",
+      "pred_intent": "minta_bantuan_belajar",
+      "intent_correct": true
+    },
+    {
+      "id": "sintetis_11",
+      "text": "Tolong cek apakah aku terlalu sering pakai AI waktu merangkum jurnal untuk presentasi.",
+      "gold_intent": "minta_bantuan_belajar",
+      "pred_intent": "minta_bantuan_belajar",
+      "intent_correct": true
+    },
+    {
+      "id": "sintetis_12",
+      "text": "Bantu aku memahami starvation pakai contoh sederhana, sisakan kesimpulannya buat aku.",
+      "gold_intent": "minta_bantuan_belajar",
+      "pred_intent": "obrolan_lain",
+      "intent_correct": false
+    },
+    {
+      "id": "sintetis_13",
+      "text": "Wah udah sore aja, semoga hari lu lancar!",
+      "gold_intent": "obrolan_lain",
+      "pred_intent": "obrolan_lain",
+      "intent_correct": true
+    },
+    {
+      "id": "sintetis_14",
+      "text": "Pagi! Gue cuma mampir nyapa.",
+      "gold_intent": "obrolan_lain",
+      "pred_intent": "obrolan_lain",
+      "intent_correct": true
+    },
+    {
+      "id": "sintetis_15",
+      "text": "Terima kasih, sampai ketemu besok.",
+      "gold_intent": "obrolan_lain",
+      "pred_intent": "obrolan_lain",
+      "intent_correct": true
+    },
+    {
+      "id": "sintetis_16",
+      "text": "Ngomong-ngomong kamu biasanya dipanggil apa nih?",
+      "gold_intent": "obrolan_lain",
+      "pred_intent": "obrolan_lain",
+      "intent_correct": true
+    }
+  ]
+}

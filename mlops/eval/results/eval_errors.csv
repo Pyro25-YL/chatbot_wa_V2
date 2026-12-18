@@ -1,0 +1,13 @@
+id,stage,text,expected,predicted
+sintetis_01,llm_json,Catat dong tugas Statistik: matriks korelasi. Batasnya Kamis pukul 14.30.,valid_json,invalid_json
+sintetis_02,llm_json,Masukin laporan uji sensor buat mata kuliah IoT. Dikumpul tanggal 8 Januari jam 10 pagi.,valid_json,invalid_json
+sintetis_03,intent,Boleh catatin poster enkripsi untuk Keamanan Komputer? Deadline 12 Februari.,tambah_tugas,minta_bantuan_belajar
+sintetis_03,llm_json,Boleh catatin poster enkripsi untuk Keamanan Komputer? Deadline 12 Februari.,valid_json,invalid_json
+sintetis_04,llm_json,"Pengingat tugas presentasi antarmuka matkul HCI, paling telat Senin jam 7 malam ya.",valid_json,invalid_json
+sintetis_05,llm_json,Hari Rabu kelas Statistik pindah ruangan apa cekin dong?,valid_json,invalid_json
+sintetis_06,llm_json,Ada slot kelas IoT hari Sabtu nggak? Kalau ada mulai jam berapa?,valid_json,invalid_json
+sintetis_07,intent,Minta info ruang kuliah HCI buat kelas sore Jumat.,tanya_jadwal,tambah_tugas
+sintetis_07,llm_json,Minta info ruang kuliah HCI buat kelas sore Jumat.,valid_json,invalid_json
+sintetis_08,llm_json,Bisa cariin jadwal Keamanan Komputer hari Selasa? Gue lupa jamnya.,valid_json,invalid_json
+sintetis_09,intent,Kasih satu pertanyaan pemandu supaya aku bisa bedain mutex sama semaphore sendiri.,minta_bantuan_belajar,obrolan_lain
+sintetis_12,intent,"Bantu aku memahami starvation pakai contoh sederhana, sisakan kesimpulannya buat aku.",minta_bantuan_belajar,obrolan_lain
